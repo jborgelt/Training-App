@@ -110,7 +110,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 03:36';
+window.APPV='27.12.2026 03:39';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -147,7 +147,9 @@ const keep=()=>ls.set('drafts',drafts);
 /* ---- Rechnen ---- */
 const base=(it,bw)=>it.load==='ext'?0:it.load==='none'||!bw?null:bw*(it.pct||100)/100;
 const sys=(it,bw,kg)=>{const b=base(it,bw);if(b==null)return null;if(it.load==='ext')return kg;return it.load==='plus'?b+(kg||0):b-(kg||0)};
-const rm=(it,bw,kg,r)=>{if(it.unit!=='reps'||!r||r<1)return null;const s=sys(it,bw,kg);if(!s||s<=0)return null;const t=r===1?s:FORM[cfg.formula][1](s,r);return t==null?null:t-base(it,bw)};
+/* Formel der Übung, sonst die Standardformel */
+const formOf=it=>{const f=exs[it.ex]?.formula||it.formula;return FORM[f]?f:cfg.formula};
+const rm=(it,bw,kg,r)=>{if(it.unit!=='reps'||!r||r<1)return null;const s=sys(it,bw,kg);if(!s||s<=0)return null;const t=r===1?s:FORM[formOf(it)][1](s,r);return t==null?null:t-base(it,bw)};
 const rmTxt=(it,v)=>v==null?'–':it.load==='ext'?nf(v)+' kg':v<-0.05?nf(-v)+' kg Hilfe':'+'+nf(Math.max(0,v))+' kg';
 const kgTxt=(it,kg)=>it.load==='none'?'':it.load==='ext'?nf(kg,2)+' kg':it.load==='plus'?(kg?'+'+nf(kg,2)+' kg':'Körpergewicht'):(kg?'−'+nf(kg,2)+' kg Hilfe':'ohne Hilfe');
 const sides=it=>it.side?['l','r']:['r'];
@@ -288,33 +290,37 @@ function train(){const v=$('v-train');head();
 function editor(){const day=dayOf(cur),L=day.ex.filter(i=>exs[i]);
  $('v-train').innerHTML=`<div class="row" style="margin-bottom:14px"><h2 class="g">Plan ändern</h2><button class="p" data-a="editok">Fertig</button></div>
  <label>Name des Tages<input id="dayname" value="${esc(day.name)}"></label>
- <div id="list" style="margin-top:14px">${L.map((id,i)=>`<div class="ed" data-ex="${esc(id)}"><button class="grip" aria-label="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" width="22" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button><button class="nm" data-a="exedit">${esc(exs[id].name)}<br><span class="mut" style="font-weight:400">${target(exs[id])} Sätze${exs[id].side?', einarmig':''}${exs[id].ss?', Supersatz':''}</span></button><button data-a="up" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-a="down" aria-label="Nach unten" ${i<L.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>
+ <div id="list" style="margin-top:14px">${L.map((id,i)=>`<div class="ed" data-ex="${esc(id)}"><button class="grip" aria-label="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" width="22" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button><button class="nm" data-a="exedit">${esc(exs[id].name)}<br><span class="mut" style="font-weight:400">${exs[id].load==='ext'?'Normal':'Calisthenics'}, ${target(exs[id])} Sätze${exs[id].side?', einarmig':''}${exs[id].ss?', Supersatz':''}</span></button><button data-a="up" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-a="down" aria-label="Nach unten" ${i<L.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>
  <p class="mut" style="margin-top:10px">Tippe auf eine Übung, um sie zu ändern oder zu entfernen.</p>
  <div class="row" style="margin-top:14px"><button class="p" data-a="exadd">Übung hinzufügen</button><button data-a="newday">Neuer Tag</button></div>
  <div class="row" style="margin-top:10px"><button data-a="dayl" ${days[0]===day?'disabled':''}>Tag nach vorn</button><button data-a="dayr" ${days.at(-1)===day?'disabled':''}>Tag nach hinten</button><button class="t" data-a="daydel">Tag löschen</button></div>`}
 const dayData=x=>({block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,ex:[...x.ex]});
 const saveDay=x=>put('days/'+x.id,dayData(x));
-const exData=e=>({name:e.name,load:e.load,unit:e.unit,side:!!e.side,ss:!!e.ss,pct:e.pct||100,sets:+e.sets||3,target:e.target||''});
+const exData=e=>({name:e.name,load:e.load,unit:e.unit,side:!!e.side,ss:!!e.ss,pct:e.pct||100,sets:+e.sets||3,target:e.target||'',formula:FORM[e.formula]?e.formula:''});
 
 function sheet(id){const e=id?exs[id]:{name:'',load:'ext',unit:'reps',sets:3,pct:100},day=dayOf(cur),rest=id?[]:Object.keys(exs).filter(i=>!day.ex.includes(i)).sort((a,b)=>exs[a].name.localeCompare(exs[b].name));
  const op=(o,s)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===s?'selected':''}>${l}</option>`).join('');
  $('dlg').innerHTML=`<form id="exf"><h2>${id?'Übung ändern':'Neue Übung'}</h2>
  ${rest.length?`<label>Aus deinen Übungen<select id="f-old"><option value="">Neue anlegen</option>${rest.map(i=>`<option value="${esc(i)}">${esc(exs[i].name)}</option>`).join('')}</select></label>`:''}
  <div id="f-new" style="display:grid;gap:14px"><label>Name<input id="f-name" value="${esc(e.name)}"></label>
- <label>Belastung<select id="f-load">${op(LOAD,e.load)}</select></label>
+ <div><span style="font-weight:500;font-size:15px">Art der Übung</span><div class="seg" id="f-kind" style="margin:4px 0 0"><button type="button" class="g" data-kind="normal">Normal</button><button type="button" class="g" data-kind="cali">Calisthenics</button></div><p class="mut" id="f-hint" style="margin-top:6px"></p></div>
+ <label id="f-loadl">Belastung<select id="f-load">${op({plus:LOAD.plus,minus:LOAD.minus,none:LOAD.none},e.load==='ext'?'plus':e.load)}</select></label>
  <div class="two"><label>Gezählt wird in<select id="f-unit">${op({reps:'Wiederholungen',sec:'Sekunden'},e.unit)}</select></label><label>Sätze<input id="f-sets" inputmode="numeric" value="${esc(e.sets)}"></label></div>
  <label>Ziel (optional)<input id="f-target" value="${esc(e.target)}" placeholder="z. B. 3–5 Wdh."></label>
+ <label id="f-forml">1RM-Formel<select id="f-form">${op({'':'Standard ('+FORM[cfg.formula][0]+')',epley:'Epley',brzycki:'Brzycki',berger:'Berger'},e.formula||'')}</select></label>
  <label id="f-pctl">Bewegter Anteil des Körpergewichts (%)<input id="f-pct" inputmode="numeric" value="${esc(e.pct||100)}"></label>
  <label class="c"><input type="checkbox" id="f-side" ${e.side?'checked':''}>Links und rechts getrennt zählen</label>
  <label class="c"><input type="checkbox" id="f-ss" ${e.ss?'checked':''}>Supersatz mit der Übung darüber</label></div>
  <p id="f-err" role="alert" style="color:var(--acc)" hidden>Gib der Übung einen Namen.</p>
  <div class="row"><button class="p g">Speichern</button><button type="button" id="f-x">Abbrechen</button></div>${id?'<button type="button" class="t" id="f-del">Aus diesem Tag entfernen</button>':''}</form>`;
- const D=$('dlg'),sync=()=>{$('f-pctl').hidden=!['plus','minus'].includes($('f-load').value);if($('f-old'))$('f-new').hidden=!!$('f-old').value,$('f-new').style.display=$('f-old').value?'none':'grid'};sync();
- $('exf').onchange=sync;$('f-x').onclick=()=>D.close();
+ let kind=e.load==='ext'?'normal':'cali';const D=$('dlg'),load=()=>kind==='normal'?'ext':$('f-load').value,sync=()=>{const l=load();
+  for(const b of $('f-kind').children)b.setAttribute('aria-pressed',b.dataset.kind===kind);$('f-loadl').hidden=kind==='normal';$('f-pctl').hidden=!['plus','minus'].includes(l);$('f-forml').hidden=l==='none'||$('f-unit').value==='sec';
+  $('f-hint').textContent=(kind==='normal'?'Hantel, Kabel oder Maschine: Das 1RM rechnet nur mit dem Gewicht.':'Das 1RM rechnet mit Körpergewicht plus Zusatz oder minus Hilfe.')+(id&&l!==e.load&&log(id).length?' Achtung: Bisherige Einträge zählen nach dieser Änderung nicht mehr in der 1RM-Kurve.':'');if($('f-old'))$('f-new').hidden=!!$('f-old').value,$('f-new').style.display=$('f-old').value?'none':'grid'};sync();
+ $('exf').onchange=sync;$('f-kind').onclick=ev=>{const b=ev.target.closest('button');if(b){kind=b.dataset.kind;sync()}};$('f-x').onclick=()=>D.close();
  if(id)$('f-del').onclick=async()=>{const old=[...day.ex];day.ex=day.ex.filter(i=>i!==id);const d=drafts[cur];if(d&&!d.sets[id]?.some(x=>x.done))delete d.sets[id];D.close();train();await saveDay(day);toast('Übung entfernt. Der Verlauf bleibt erhalten.','Rückgängig',()=>{day.ex=old;train();saveDay(day)})};
  $('exf').onsubmit=async ev=>{ev.preventDefault();const pick=$('f-old')?.value;let k=id||pick;
   if(!pick){const name=$('f-name').value.trim();if(!name){$('f-err').hidden=false;$('f-name').focus();return}
-   k=id||uid();const n=exData({name,load:$('f-load').value,unit:$('f-unit').value,side:$('f-side').checked,ss:$('f-ss').checked,pct:Math.min(100,Math.max(1,num($('f-pct').value)||100)),sets:Math.min(12,Math.max(1,Math.round(num($('f-sets').value)||3))),target:$('f-target').value.trim()});
+   k=id||uid();const n=exData({name,formula:$('f-form').value,load:load(),unit:$('f-unit').value,side:$('f-side').checked,ss:$('f-ss').checked,pct:Math.min(100,Math.max(1,num($('f-pct').value)||100)),sets:Math.min(12,Math.max(1,Math.round(num($('f-sets').value)||3))),target:$('f-target').value.trim()});
    if(!await put('ex/'+k,n))return;exs[k]=n;
    const S=drafts[cur]?.sets[k];if(S&&!drafts[cur].edit){while(S.length<n.sets)S.push(ghost(S.at(-1)));while(S.length>n.sets&&!S.at(-1).done)S.pop();keep()}}
   if(!day.ex.includes(k)){day.ex.push(k);if(!await saveDay(day))return}
@@ -382,7 +388,7 @@ function rmv(){const v=$('v-rm'),ids=[...new Set([...days.flatMap(d=>d.ex),...Ob
  const sel=`<label>1RM-Verlauf<select id="px">${ids.map(i=>`<option value="${esc(i)}" ${i===px?'selected':''}>${esc(exs[i].name)}</option>`).join('')}</select></label>`;
  if(!L){v.innerHTML=sel+`<p style="margin:14px 0 8px">${done(px).some(norm)&&e.load!=='ext'?'Für das 1RM fehlt dein Körpergewicht. Trag es oben im Training ein.':'Sobald du bei dieser Übung einen Satz abhakst, siehst du hier dein geschätztes 1RM.'}</p>`;return}
  const best=max(pts.map(p=>max(p.v))),df=pts.length>1?max(L.v)-max(pts[0].v):null,b=e.load==='ext'?null:base(e,L.bw),q=b?(b+max(L.v))/b*100:null;
- v.innerHTML=`${sel}<p class="big">${rmTxt(e,max(L.v))}</p><p class="mut">geschätztes 1RM am ${dm(L.d,1)}</p>
+ v.innerHTML=`${sel}<p class="big">${rmTxt(e,max(L.v))}</p><p class="mut">geschätztes 1RM am ${dm(L.d,1)}, ${FORM[formOf({...e,ex:px})][0]}</p>
  ${q?`<p style="margin-top:6px">${e.load==='minus'?(q<100?`Du bewegst ${nf(q,0)} % deines Körpergewichts. Bei 100 % brauchst du keine Hilfe mehr.`:'Rechnerisch schaffst du eine Wiederholung ohne Hilfe.'):`Das sind ${nf(q,0)} % deines Körpergewichts, Körper mitgerechnet.`}</p>`:''}
  <div class="fig"><div><b>${rmTxt(e,best)}</b><span class="mut">Bestwert</span></div><div><b>${df==null?'–':(df>0?'+':df<0?'−':'±')+nf(Math.abs(df))+' kg'}</b><span class="mut">seit dem Start</span></div><div><b>${pts.length}</b><span class="mut">Trainings</span></div></div>
  <svg id="chart" role="img" aria-label="1RM-Verlauf ${esc(e.name)}"></svg>`;
@@ -417,7 +423,8 @@ $('v-hist').addEventListener('click',async e=>{const b=e.target.closest('[data-h
   keep();cur=s.day;edit=false;show('train')}});
 
 /* ---- Formel ---- */
-function setv(){$('v-set').innerHTML=`<h2 style="margin-top:14px">1RM-Formel</h2><label style="margin-top:14px">Formel<select id="formula">${Object.entries(FORM).map(([k,f])=>`<option value="${k}" ${k===cfg.formula?'selected':''}>${f[0]}</option>`).join('')}</select></label>
+function setv(){$('v-set').innerHTML=`<h2 style="margin-top:14px">1RM-Formel</h2><label style="margin-top:14px">Standardformel<select id="formula">${Object.entries(FORM).map(([k,f])=>`<option value="${k}" ${k===cfg.formula?'selected':''}>${f[0]}</option>`).join('')}</select></label>
+ <p class="mut" style="margin-top:6px">Gilt für alle Übungen ohne eigene Formel. Die eigene stellst du im Training unter „Plan ändern“ bei der Übung ein.</p>
  <p style="margin-top:14px">Bei Calisthenics bewegst du deinen Körper mit. Deshalb rechnet der Tracker mit der Gesamtlast und zieht das Körpergewicht danach wieder ab:</p>
  <p style="margin:10px 0;font-weight:600">Zusatz-1RM = Formel(Körpergewicht + Zusatz, Wdh.) − Körpergewicht</p>
  <p>Hilfe durch Band oder Zug zählt als negatives Zusatzgewicht. Kniebeugen und andere Hantelübungen rechnen nur mit dem Gewicht.</p>
