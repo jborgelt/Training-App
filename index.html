@@ -154,7 +154,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 14:34';
+window.APPV='27.12.2026 15:44';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -1187,7 +1187,7 @@ function plan(){const v=$('v-plan'),w=addW(mon0(),pw),bk=blockOn(ymd(w)),pb=bk||
  const off=D.filter(d=>!wdsOf(d).length),nx=nextRot(),dl=isDel(ymd(w));
  v.innerHTML=`<div class="row"><h2 class="g">Plan</h2><button data-p="cal">Kalender</button></div><p style="margin-top:6px"><button class="t" data-p="block" style="padding-inline:0;min-height:36px">${esc(blkLabel(pb))}</button></p>
  <p class="mut">${!bk?'Diese Woche liegt außerhalb deiner Blöcke. Im Saisonplan kannst du einen Block verlängern oder einen neuen planen.':off.length<D.length?'Deine festen Tage gelten jede Woche im Block. Einzelne Tage kannst du trotzdem verschieben.':'Noch keine festen Tage. Bis dahin schlägt dir die App immer das nächste Training der Reihe nach vor'+(nx&&pb===act()?': <b>'+esc(nx.name)+'</b>':'')+'.'}</p>
- <div class="row" style="margin-top:12px"><button class="g" data-p="wds">Wochentage festlegen</button><button class="g" data-p="gap">Muskeln im Plan</button></div>${D.length?(G=>G.no.length?`<p class="mut" style="margin-top:8px">Nicht im Plan: ${mNames(G.no)}</p>`:"")(gapsOf(pb)):""}
+ <div class="row" style="margin-top:12px"><button class="g" data-p="wds">Wochentage festlegen</button><button class="g" data-p="gap">Plan prüfen</button></div>${D.length?(G=>G.no.length?`<p class="mut" style="margin-top:8px">Nicht im Plan: ${mNames(G.no)}</p>`:"")(gapsOf(pb)):""}
  <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button data-p="prev" aria-label="Woche davor">‹</button><p class="g" style="text-align:center;font-weight:600">${pw===0?'Diese Woche':pw===1?'Nächste Woche':pw===-1?'Letzte Woche':''}${pw>=-1&&pw<=1?', ':''}${dm(ymd(w))} bis ${dm(ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+6)))}${dl?'<br><span class="up">Deload</span>':''}</p><button data-p="next" aria-label="Woche danach">›</button></div>
  ${rows}
  ${off.length&&off.length<D.length?`<p style="margin-top:14px">Noch ohne Wochentag: <b>${off.map(d=>esc(d.name)).join(', ')}</b></p>`:''}
@@ -1209,15 +1209,60 @@ function planDay(d){const cand=blockOn(d)||act(),D=inBlock(cand),P=planOn(d),S=s
  if($('pd-m'))$('pd-m').onchange=async e=>{const z=e.target.value;if(!z)return;const ids=P.map(x=>x.id);if(await setMoves({[d]:mvs(d,[]),[z]:mvs(z,[...new Set([...planOn(z).map(x=>x.id),...ids])])})){$('dlg').close();show(view==='home'?'home':'plan',true);toast(`${P.map(x=>x.name).join(' und ')} auf ${WD[wdx(z)]} verschoben, nur dieses Mal.`)}};
  if($('pd-go'))$('pd-go').onclick=()=>{$('dlg').close();const x=D.find(z=>on.has(z.id));vw=null;setDays();cur=x?days.find(z=>z.id===x.id)?.id||cur:'frei';edit=false;show('train')};
  if($('pd-bf'))$('pd-bf').onclick=()=>bfSheet(d);if($('pd-tr'))$('pd-tr').onclick=()=>trainView(d);if($('pd-r'))$('pd-r').onclick=async()=>{if(await setMoves(Object.fromEntries(wkDays(d).map(k=>[k,null])))){$('dlg').close();show(view==='home'?'home':'plan',true)}}}
-/* Geplante Sätze pro Woche und Muskel. Tage ohne festen Wochentag zählen einmal pro Woche. */
-const planSets=id=>{const R=Object.fromEntries(Object.keys(MUS).map(k=>[k,0]));for(const d of inBlock(id)){const f=Math.max(1,wdsOf(d).length);for(const i of d.ex)if(exs[i]&&!isC(exs[i])){const o=rawOpt(d,i,true),n=Math.min(wkOf(id),o.weeks?.length||0),t=n&&o.weeks[n-1]||'',s=setsOf(t.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets))*f,[p,x]=mSplit(i);for(const k of p)R[k]+=s;for(const k of x)R[k]+=s/2}}return R};
-const LOW=5,gapsOf=id=>{const R=planSets(id),K=Object.keys(MUS);return{R,no:K.filter(k=>!R[k]),low:K.filter(k=>R[k]>0&&R[k]<LOW).sort((a,b)=>R[a]-R[b]),ok:K.filter(k=>R[k]>=LOW).sort((a,b)=>R[b]-R[a])}};
-const onShut=()=>{const D=$('dlg');D.onclose=()=>{D.onclose=null;bq=bm='';const y=scrollY;show(view,true);scrollTo(0,y)}};
-function gapSheet(id){if(!inBlock(id).length){planBlock(id);return}const G=gapsOf(id),sz=n=>nf(n)+(n===1?' Satz':' Sätze'),lv=Object.fromEntries(Object.entries(G.R).map(([k,n])=>[k,n?n<LOW?1:n<10?2:n<15?3:4:0])),
-  sec=(t,L,p)=>L.length?`<h3 style="margin-top:18px">${t}</h3>${L.map(k=>`<button type="button" class="pick" data-gm="${k}"><span>${MUS[k]}${G.R[k]?`<br><span class="mut" style="font-weight:400">${sz(G.R[k])} pro Woche</span>`:''}</span><b>${p}</b></button>`).join('')}`:'';
- const f=form(`<h2>Muskeln im Plan</h2><p>Geplante Sätze pro Woche in „${esc(bl().find(b=>b.id===id).name)}“. Nebenmuskeln zählen halb.</p><div class="body">${figure('F',lv)}${figure('B',lv)}</div><div class="lg">0<i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>15 und mehr</div>
- ${sec('Gar nicht im Plan',G.no,'Übung suchen')}${sec(`Wenig, unter ${LOW} Sätze`,G.low,'Übung suchen')}${sec('Im Plan',G.ok,'Mehr')}<p class="mut" style="margin-top:14px">Die Grenze ist nur eine grobe Orientierung. Nicht jeder Muskel braucht eigene Übungen.</p><button type="button" data-x>Schließen</button>`,()=>{});onShut();
- for(const b of f.querySelectorAll('[data-gm]'))b.onclick=()=>fillSheet(id,b.dataset.gm,true)}
+/* ---- Plan prüfen: Belastung je Muskel simulieren und Lücken füllen ----
+   Tage ohne festen Wochentag zählen einmal pro Woche. wk: Woche im Block (für Wochenziele), only: nur dieser Tag */
+const planN=(d,i,wk)=>{const o=rawOpt(d,i,true),n=Math.min(wk,o.weeks?.length||0),t=n&&o.weeks[n-1]||'';return setsOf(t.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets))};
+const planSets=(id,wk=wkOf(id),only)=>{const R=Object.fromEntries(Object.keys(MUS).map(k=>[k,0]));for(const d of inBlock(id)){if(only&&d.id!==only)continue;const f=only?1:Math.max(1,wdsOf(d).length);for(const i of new Set(d.ex))if(exs[i]&&!isC(exs[i])){const s=planN(d,i,wk)*f,[p,x]=mSplit(i);for(const k of p)R[k]+=s;for(const k of x)R[k]+=s/2}}return R};
+/* Richtwerte in Sätzen pro Woche, kleinere Muskeln brauchen weniger */
+const minOf=k=>'onwfde'.includes(k)?3:5;
+const gapsOf=(id,wk)=>{const R=planSets(id,wk),K=Object.keys(MUS);return{R,no:K.filter(k=>!R[k]),low:K.filter(k=>R[k]>0&&R[k]<minOf(k)).sort((a,b)=>R[a]/minOf(a)-R[b]/minOf(b)),ok:K.filter(k=>R[k]>=minOf(k)).sort((a,b)=>R[b]-R[a])}};
+/* Schwere Skills schlägt die App nicht von sich aus vor */
+const HARD=new Set('oap-singles oap-negatives top-lockoffs scap-pulls archer-pullups ring-typewriter front-lever back-lever skin-the-cat human-flag planche muscle-ups wall-hspu handstand archer-pushups nordic-curls pistol-squats ring-dips dead-hang toes-to-bar dips-hilfe klimmzuege-hilfe kreuzheben'.split(' '));
+/* Schritt für Schritt die Änderung wählen, die am meisten Lücken schließt: Sätze erhöhen oder eine neue Übung */
+function suggest(id,wk,kind){const D=inBlock(id),R=planSets(id,wk),used=new Set(D.flatMap(d=>d.ex)),out=[],cnt=Object.fromEntries(D.map(d=>[d.id,d.ex.filter(e=>exs[e]).length]));
+ const val=(i,n)=>{const[p,x]=mSplit(i);let v=0;const f=[];for(const[L,w]of[[p,1],[x,.5]])for(const k of L){const g=Math.min(Math.max(0,minOf(k)-R[k]),n*w);if(g>0)f.push([k,g]);v+=g-(R[k]>12?n*w*.12:0)}return[v,f.sort((a,b)=>b[1]-a[1]).map(z=>z[0])]};
+ const put2=(i,n)=>{const[p,x]=mSplit(i);for(const k of p)R[k]+=n;for(const k of x)R[k]+=n/2};
+ const ups=new Set();
+ for(let r=0;r<8;r++){let b=null;
+  for(const d of D)for(const i of d.ex){const e=exs[i];if(!e||isC(e)||ups.has(i)||!mSplit(i)[0].length||rawOpt(d,i,true).weeks?.length)continue;const s=planN(d,i,wk),f=Math.max(1,wdsOf(d).length);if(!mSplit(i)[0].some(k=>R[k]<minOf(k)))continue;
+   for(let n=1;s+n<=5&&n<=2;n++){const[v,g]=val(i,n*f);if(v>=.5*n&&(!b||v+.6>b.v))b={v:v+.6,up:1,i,d:d.id,from:s,to:s+n,n:n*f,g}}}
+  for(const i in exs){const e=exs[i];if(isC(e)||used.has(i)||HARD.has(i)||kind&&kindOf(e)!==kind)continue;for(let n=3;n<6;n++){const[w,g]=val(i,n),v=w-(n-3)*.4;if(w>=1&&g.some(k=>mSplit(i)[0].includes(k))&&(!b||v>b.v))b={v,i,sets:n,n,g}}}
+  if(!b)break;
+  if(!b.up){const c=exs[b.i].cat||'other',sc=d=>{const E=d.ex.filter(e=>exs[e]),s=c==='other'||!E.length?0:E.filter(e=>exs[e].cat===c).length/E.length;return s*4-cnt[d.id]*.7};const d=[...D].sort((x,y)=>sc(y)-sc(x))[0];b.d=d.id;b.n=b.sets*Math.max(1,wdsOf(d).length);cnt[d.id]++;used.add(b.i)}else ups.add(b.i);
+  put2(b.i,b.n);out.push(b)}
+ return{out,open:Object.keys(MUS).filter(k=>R[k]<minOf(k)*.6)}}
+async function applySug(L){const old=new Map();for(const s of L){const d=dayOf(s.d);if(!d)continue;if(!old.has(d.id))old.set(d.id,{ex:[...d.ex],opt:{...d.opt}});if(s.up)d.opt={...d.opt,[s.i]:cleanOpt({...rawOpt(d,s.i,true),sets:s.to})};else if(!d.ex.includes(s.i)){d.ex=[...d.ex,s.i];d.opt={...d.opt,[s.i]:cleanOpt({sets:s.sets,target:exs[s.i].target||(exs[s.i].unit==='sec'?'20–40 s':'8–12 Wdh.')})};const f=drafts[d.id];if(f&&!f.sets[s.i]?.some(x=>x.done))delete f.sets[s.i]}}
+ for(const k of old.keys())if(!await saveDay(dayOf(k)))return null;renew();return async()=>{for(const[k,o]of old){const d=dayOf(k);if(d){d.ex=o.ex;d.opt=o.opt;await saveDay(d)}}renew()}}
+const onShut=()=>{const D=$('dlg');D.onclose=()=>{D.onclose=null;bq=bm='';pc={};const y=scrollY;show(view,true);scrollTo(0,y)}};
+let pc={};
+function gapSheet(id){const D=inBlock(id);if(!D.length){planBlock(id);return}
+ const x=slot(id),N=Math.max(0,...D.flatMap(d=>d.ex.map(i=>rawOpt(d,i,true).weeks?.length||0)));if(pc.id!==id)pc={id};const wk=pc.wk=Math.min(N||1e3,Math.max(1,pc.wk||wkOf(id)));if(pc.day&&!D.some(d=>d.id===pc.day))pc.day='';
+ const kinds=new Set(D.flatMap(d=>d.ex).filter(i=>exs[i]&&!isC(exs[i])).map(i=>kindOf(exs[i])));if(pc.kind==null)pc.kind=kinds.size===1?[...kinds][0]:'';
+ const G=gapsOf(id,wk),S=suggest(id,wk,pc.kind),day=pc.day,R=day?planSets(id,wk,day):G.R,sz=n=>nf(n)+(n===1?' Satz':' Sätze'),tot=Object.keys(MUS).length,bad=G.no.length+G.low.length,
+  lv=Object.fromEntries(Object.entries(R).map(([k,n])=>[k,!n?0:day?(n<3?1:n<6?2:n<9?3:4):n<minOf(k)?1:n<10?2:n<15?3:4])),
+  sec=(t,L,p)=>L.length?`<h3 style="margin-top:18px">${t}</h3>${L.map(k=>`<button type="button" class="pick" data-gm="${k}"><span>${MUS[k]}${G.R[k]?`<br><span class="mut" style="font-weight:400">${G.R[k]<minOf(k)?nf(G.R[k])+' von '+minOf(k)+' Sätzen':sz(G.R[k])} pro Woche</span>`:''}</span><b>${p}</b></button>`).join('')}`:'';
+ /* Hinweise: gleiche Muskeln an zwei Tagen direkt hintereinander, sehr viele Sätze */
+ const at=i=>D.filter(d=>wdsOf(d).includes(i)).map(d=>planSets(id,wk,d.id)).reduce((a,r)=>{for(const k in r)a[k]=(a[k]||0)+r[k];return a},{}),W7=[0,1,2,3,4,5,6].map(at),H=[];
+ for(let i=0;i<7;i++){const K=Object.keys(MUS).filter(k=>W7[i][k]>=5&&W7[(i+1)%7][k]>=5);if(K.length)H.push(`${mNames(K)}: viel Belastung am ${WD[i]} und gleich am ${WD[(i+1)%7]}. Ein Tag Pause dazwischen hilft bei der Erholung.`)}
+ const big=G.ok.filter(k=>G.R[k]>25);if(big.length)H.push(`${big.map(k=>MUS[k]+' '+nf(G.R[k])).join(', ')} Sätze pro Woche. Das ist sehr viel, achte auf Erholung.`);
+ const f=form(`<h2>Plan prüfen</h2>${bl().length>1?`<label>Plan<select id="gp-b">${bl().filter(b=>inBlock(b.id).length).map(b=>`<option value="${esc(b.id)}" ${b.id===id?'selected':''}>${esc(b.name)}</option>`).join('')}</select></label>`:`<p>${esc(bl().find(b=>b.id===id).name)}</p>`}
+ ${N>1?`<div class="row" style="flex-wrap:nowrap"><button type="button" data-w="-1" aria-label="Woche davor" ${wk>1?'':'disabled'}>‹</button><p class="g" style="text-align:center;font-weight:600">Woche ${wk} von ${N}</p><button type="button" data-w="1" aria-label="Woche danach" ${wk<N?'':'disabled'}>›</button></div>`:''}
+ <p id="gp-v" style="font-weight:600;font-size:18px">${bad?`${tot-bad} von ${tot} Muskeln gut abgedeckt`:'Vollständig: Alle Muskeln sind gut abgedeckt'}</p>
+ <div class="mc" id="gp-d"><button type="button" data-d="" aria-pressed="${!day}">Ganze Woche</button>${D.map(d=>`<button type="button" data-d="${esc(d.id)}" aria-pressed="${day===d.id}">${esc((wdsOf(d).map(v=>WD[v].slice(0,2)).join('+')+' ').trimStart()+d.name)}</button>`).join('')}</div>
+ <div class="body">${figure('F',lv)}${figure('B',lv)}</div><div class="lg">0<i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>${day?'9':'15'} und mehr</div>
+ <p class="mut">Sätze ${day?'an diesem Tag':'pro Woche'}. Nebenmuskeln zählen halb.</p>
+ ${bad?`<h3 style="margin-top:18px">Vorschläge</h3><div class="seg" id="gp-k">${[['','Alle'],['cali','Cali'],['gym','Gym']].map(([k,n])=>`<button type="button" class="g" data-k="${k}" aria-pressed="${pc.kind===k}">${n}</button>`).join('')}</div>
+ ${S.out.map((s,i)=>`<button type="button" class="pick" data-sg="${i}"><span>${esc(exs[s.i].name)}<br><span class="mut" style="font-weight:400">${s.up?`${s.from} → ${s.to} Sätze`:`Neu, ${s.sets} Sätze`} am Tag „${esc(dayOf(s.d).name)}“<br>Für: ${mNames(s.g)}</span></span><b>Übernehmen</b></button>`).join('')||'<p class="mut" style="padding:10px 0">Hier habe ich keine passende Übung gefunden.</p>'}
+ ${S.out.length>1?'<button type="button" class="p" id="gp-all" style="width:100%;margin-top:12px">Alle Vorschläge übernehmen</button>':''}${S.open.length?`<p class="mut" style="margin-top:8px">Danach noch wenig: ${mNames(S.open)}.${pc.kind?' Unter „Alle“ gibt es mehr Übungen.':''}</p>`:''}`:''}
+ ${H.length?`<h3 style="margin-top:18px">Hinweise</h3>${H.map(t=>`<p style="margin-top:6px">${esc(t)}</p>`).join('')}`:''}
+ ${sec('Fehlt im Plan',G.no,'Übung suchen')}${sec('Zu wenig',G.low,'Übung suchen')}${sec('Gut abgedeckt',G.ok,'Mehr')}<p class="mut" style="margin-top:14px">Als gut gelten ab 5 Sätze pro Woche, bei kleineren Muskeln wie Unterarmen oder Adduktoren ab 3. Das ist eine grobe Orientierung, kein Muss.</p><button type="button" data-x>Schließen</button>`,()=>{});onShut();
+ const re=()=>{const y=$('dlg').scrollTop;gapSheet(id);$('dlg').scrollTop=y},take=async L=>{const u=await applySug(L);if(!u)return;re();toast(L.length>1?L.length+' Vorschläge übernommen.':'Übernommen.','Rückgängig',async()=>{await u();if($('gp-v'))re()})};
+ for(const b of f.querySelectorAll('[data-gm]'))b.onclick=()=>fillSheet(id,b.dataset.gm,true);
+ for(const b of f.querySelectorAll('[data-w]'))b.onclick=()=>{pc.wk=wk+ +b.dataset.w;re()};
+ for(const b of $('gp-d').children)b.onclick=()=>{pc.day=b.dataset.d;re()};
+ if($('gp-k'))for(const b of $('gp-k').children)b.onclick=()=>{pc.kind=b.dataset.k;re()};
+ for(const b of f.querySelectorAll('[data-sg]'))b.onclick=()=>take([S.out[b.dataset.sg]]);
+ if($('gp-all'))$('gp-all').onclick=()=>take(S.out);if($('gp-b'))$('gp-b').onchange=e=>gapSheet(e.target.value)}
 /* Passende Übungen für einen Muskel direkt in einen Tag des Blocks legen */
 function fillSheet(id,k,back){const D=inBlock(id);if(!D.length){toast('Erstell zuerst einen Trainingsplan.');return}
  const n=d=>d.ex.filter(e=>exs[e]).length,best=[...D].sort((a,b)=>n(a)-n(b))[0];
@@ -1272,7 +1317,7 @@ function stat(){const v=$('v-stat'),t=mon0(),td=today();if(!sess.length){v.inner
  ${sg([['sets','Sätze'],['vol','Volumen'],['min','Zeit']],sm,'sm')}<div class="scroll" id="hmw"><div class="hm" aria-label="Aktivität der letzten 12 Monate">${H}</div></div>${lg('Weniger','Mehr')}<p class="mut" id="hmi">${sm==='min'?'Die Zeit misst die App ab jetzt vom ersten bis zum letzten Satz.':'Tippe auf ein Kästchen, um den Tag zu sehen.'}</p>
  <h2 style="margin-top:34px">Muskeln</h2><p class="mut" style="margin-top:4px">Sätze pro Muskel. Nebenmuskeln zählen halb, Cardio zählt nicht.</p>${sg([['w','Woche'],['30','30 Tage'],['90','90 Tage'],['all','Alle']],sr,'sr')}
  ${sr==='w'?`<div class="row" style="flex-wrap:nowrap"><button data-so="-1" aria-label="Woche davor">‹</button><p class="g" style="text-align:center;font-weight:600">${so===0?'Diese Woche':'Woche'} ab ${dm(ymd(w0))}</p><button data-so="1" aria-label="Woche danach" ${so>=0?'disabled':''}>›</button></div>`:''}
- <div class="body">${figure('F',L)}${figure('B',L)}</div>${lg('Weniger','Mehr')}<button class="t" data-fg="1" style="display:block;margin:6px auto 0">${cfg.fig?'Figur wechseln':'Figur wählen'}</button><button data-gap="1" style="width:100%;margin-top:8px">Lücken im Plan prüfen</button>
+ <div class="body">${figure('F',L)}${figure('B',L)}</div>${lg('Weniger','Mehr')}<button class="t" data-fg="1" style="display:block;margin:6px auto 0">${cfg.fig?'Figur wechseln':'Figur wählen'}</button><button data-gap="1" style="width:100%;margin-top:8px">Plan prüfen</button>
  <div style="margin-top:12px">${K.map(k=>{const n=R[k]?.n||0,g=avg(k);return`<details class="mb" data-mr="${k}"><summary><span>${MUS[k]}</span><span class="ba"><i style="width:${n/top*100}%"></i></span><span>${nf(n)}${sr==='w'&&g?' / Ø '+nf(g):n===1?' Satz':' Sätze'}</span></summary>${Object.entries(R[k]?.ex||{}).sort((x,y)=>y[1]-x[1]).map(([m,c])=>`<div class="li"><span>${esc(m)}</span><span>${nf(c)}</span></div>`).join('')||'<p class="mut" style="padding-bottom:10px">In diesem Zeitraum nicht trainiert</p>'}<button class="t" data-fm="${k}">Passende Übungen</button></details>`}).join('')||'<p>In diesem Zeitraum gibt es keine Sätze.</p>'}</div>
  ${K.length&&no.length?`<p class="mut" style="margin-top:12px">Nicht trainiert. Tippe für passende Übungen:</p><div class="mc" style="margin-top:6px">${no.map(k=>`<button data-fm="${k}">${MUS[k]}</button>`).join('')}</div>`:''}${sr==='w'&&cnt?'<p class="mut" style="margin-top:6px">Ø ist dein eigener Schnitt aus den vier Wochen davor.</p>':''}`;
  $('hmw').scrollLeft=1e5}
