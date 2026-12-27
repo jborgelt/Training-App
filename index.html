@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Trainingstracker</title>
-<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Blöcke mit Dauer und Deload-Wochen als Saison (Mikro-, Meso- und Makrozyklus), wählt aus einem Katalog mit Gym- und Calisthenics-Übungen speichert Trainingspläne und erstellt sie mit einer KI und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
+<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Blöcke mit Dauer und Deload-Wochen im Kalender als Saison (Mikro-, Meso- und Makrozyklus), wählt aus einem Katalog mit Gym- und Calisthenics-Übungen speichert Trainingspläne und erstellt sie mit einer KI und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest?2"><link rel="apple-touch-icon" href="icon2-180.png"><link rel="icon" href="icon2-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Training"><meta name="theme-color" content="#c92a1c">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=Barlow:wght@400;500;600&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#181112);--ink:light-dark(#1c1213,#f7eeec);--soft:light-dark(#f7eceb,#2a1c1d);--line:light-dark(#dcc9c7,#4a3436);--mut:light-dark(#6b5355,#c0a5a5);--red:light-dark(#c92a1c,#a8231a);--acc:light-dark(#c92a1c,#ff8270)}
+/* Deload-Woche: ruhiges Blau statt Rot */
+:root.dl{--red:light-dark(#1f5f8b,#1d527a);--acc:light-dark(#1f5f8b,#86c5ee);--soft:light-dark(#e8f1f7,#1a2a36);--line:light-dark(#c3d5e1,#36495a);--mut:light-dark(#4d6272,#a3b8c7)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
@@ -36,7 +38,7 @@ header h1{font-size:36px;margin-top:10px}
 #bar::before{content:"";position:absolute;inset-inline:0;top:calc(50% - 4px);height:8px;border-radius:4px;background:linear-gradient(#f3e9e8,#b9a5a4)}
 #bar span{position:relative;display:flex;gap:2px;align-items:center;flex:0 1 auto}
 #bar i{flex:0 1 15px;width:15px;border-radius:3px;background:var(--red);border:1.5px solid #ffffffa8;transition:background .25s}
-#bar i.d{background:#1c1213;border-color:#1c1213}
+#bar i.d{background:var(--plate,#1c1213);border-color:var(--plate,#1c1213)}
 #sum{font-weight:500}
 header :focus-visible{outline-color:#fff}
 nav{position:fixed;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);z-index:5;padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -72,6 +74,12 @@ section{padding-top:20px}
 .cx button{min-height:40px;font-size:15px;padding-block:4px;padding-inline:0}
 .se{display:block;width:100%;text-align:start;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0;font-weight:500}.se .hd{display:flex;justify-content:space-between;gap:10px;font-weight:600}.se .hd b{color:var(--acc);flex:none}
 .wks{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.wks i{width:20px;height:20px;border-radius:4px;border:2px solid var(--red)}.wks i.p{background:var(--red)}.wks i.dl{border:2px dashed var(--mut)}.wks i.dl.p{background:var(--mut)}.wks i.n{outline:3px solid var(--ink);outline-offset:1px}
+.cal p{margin:14px 0 4px}.cw,.cwh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 66px;gap:2px;align-items:center;width:100%;text-align:center;font-size:15px}
+.cw{min-height:46px;padding:4px 6px;margin-top:3px;border-radius:8px;font-weight:500;background:color-mix(in srgb,var(--c,var(--line)) 22%,var(--bg));border:2px solid transparent}.cwh{padding:0 6px;color:var(--mut);font-size:14px}
+.cw b{font-size:14px;font-weight:600;text-align:end}.cw.free{background:none;border-color:var(--line)}.cw.dl{border:2px dashed var(--c,var(--mut));background:none}.cw.past{opacity:.62}.cw.now{border:2px solid var(--ink);opacity:1}
+.cw span{display:grid;place-items:center;height:30px}.cw .x{background:var(--ink);color:var(--bg);border-radius:50%;width:30px;margin:auto}.cw .t{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;font-weight:600}
+.cbn{display:flex;align-items:center;gap:8px;font-weight:600}.cbn i{width:14px;height:14px;border-radius:4px;background:var(--c)}
+.sw{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.sw button{width:44px;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.sw label{width:auto}.sw input{width:64px;padding:4px;margin:0}
 .bn{background:var(--soft);border-radius:10px;padding:14px;margin-bottom:16px}
 .t1{display:flex;border-bottom:1px solid var(--line);margin-top:10px}.t1 button{flex:1;background:none;border-radius:0;color:var(--mut)}.t1 button[aria-pressed=true]{color:var(--acc);box-shadow:inset 0 -3px var(--acc)}.t2{margin:10px 0 4px!important}.t2 button{padding-inline:12px;flex:1 1 auto}.pick b{color:var(--acc);font-weight:600;font-size:15px}
 .pick{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 0;text-align:start;font-weight:500}.pick b{flex:none;text-align:end}
@@ -118,7 +126,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 04:41';
+window.APPV='27.12.2026 04:54';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -270,27 +278,30 @@ const lastBw=()=>{for(let i=sess.length;i--;)if(sess[i].bw)return sess[i].bw;ret
 const dayOf=id=>allDays.find(d=>d.id===id),bl=()=>blocks.length?blocks:[{id:'b1',name:'Block 1',pos:1}],act=()=>bl().some(b=>b.id===cfg.block)?cfg.block:bl()[0].id;
 const inBlock=b=>allDays.filter(d=>(d.block||'b1')===b).sort((x,y)=>x.pos-y.pos),setDays=()=>{days=inBlock(shown())};
 const blockOf=s=>s.block||dayOf(s.day)?.block||'b1';
-const blockWeek=b=>{const f=sess.find(s=>blockOf(s)===b);return f?Math.max(1,Math.round((monday(today())-monday(f.date))/6048e5)+1):null};
+const blockWeek=b=>{const f=sess.find(s=>blockOf(s)===b);if(!f)return null;const a=monday(f.date);let n=0;for(let i=0,d=a;d<=mon0();d=addW(a,++i))if(!isDel(ymd(d)))n++;return Math.max(1,n)};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* Saisonplan: Blöcke mit Dauer folgen nach pos aufeinander. start ist die früheste Startwoche, danach rückt alles automatisch nach. */
 const addW=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*n),mon0=()=>monday(today()),wkDiff=(a,b)=>Math.round((a-b)/6048e5);
 let sc={};
 const sched=()=>{if(sc.k===blocks)return sc.v;let c=null;const v=[...blocks].filter(b=>b.weeks>0).sort((x,y)=>x.pos-y.pos).map(b=>{const w=b.start?monday(b.start):null,start=c&&w?new Date(Math.max(c,w)):c||w||mon0();c=addW(start,b.weeks+(b.del?1:0));return{b,start,end:c}});
- sc={k:blocks,v,d:new Set(v.filter(x=>x.b.del).map(x=>ymd(addW(x.end,-1))))};return v};
+ sc={k:blocks,v,d:new Set(v.filter(x=>x.b.del).map(x=>ymd(addW(x.end,-1)))),m:new Set(v.flatMap(x=>(x.b.dl||[]).filter(i=>i<x.b.weeks).map(i=>ymd(addW(x.start,i)))))};return v};
 const autoDel=k=>{sched();return sc.d.has(k)},slot=id=>sched().find(x=>x.b.id===id);
-const bData=b=>({name:b.name,pos:b.pos,weeks:b.weeks||0,del:!!b.del,start:b.start||''});
+const bData=b=>({name:b.name,pos:b.pos,weeks:b.weeks||0,del:!!b.del,start:b.start||'',dl:b.weeks?[...new Set(b.dl||[])].filter(i=>i>=0&&i<b.weeks).sort((x,y)=>x-y):[]});
 /* Blocknamen bleiben eindeutig: „Block 1“, „Block 1 (2)“ … */
 const uniq=(name,id,L=blocks)=>{const T=L.filter(b=>b.id!==id).map(b=>b.name);let n=name,i=2;while(T.includes(n))n=name+' ('+i+++')';return n};
 const nextName=()=>{const T=bl().map(b=>b.name);let i=1;while(T.includes('Block '+i))i++;return'Block '+i};
 const setBlock=async(id,p)=>{if(p.name)p={...p,name:uniq(p.name,id)};const n={...(bl().find(b=>b.id===id)||{}),...p};if(!await put('blocks/'+id,bData(n)))return false;blocks=[...blocks.filter(b=>b.id!==id),{id,...bData(n)}].sort((x,y)=>x.pos-y.pos);return true};
 /* Block aus der Kette nehmen, ohne dass sich Folgeblöcke oder vergangene Deloads verschieben */
 async function unchain(id){const S=sched(),i=S.findIndex(x=>x.b.id===id);if(i<0)return true;const x=S[i],n=S[i+1],t=mon0();
- if(x.b.del&&addW(x.end,-1)<=t&&!await saveCfg({deload:[...(cfg.deload||[]),ymd(addW(x.end,-1))]}))return false;
+ const old=[...(x.b.dl||[]).map(i=>addW(x.start,i)),...(x.b.del?[addW(x.end,-1)]:[])].filter(d=>d<=t).map(ymd);
+ if(old.length&&!await saveCfg({deload:[...new Set([...(cfg.deload||[]),...old])]}))return false;
  return!n||setBlock(n.b.id,{start:ymd(x.start<=t?n.start:x.start)})}
 let vw=null;const shown=()=>vw&&bl().some(b=>b.id===vw)?vw:act();
 const blkLabel=id=>{const b=bl().find(x=>x.id===id),x=slot(id),t=mon0();if(!x){const w=blockWeek(id);return(b?.name||'Block')+(w?', Woche '+w:'')}
- if(x.start>t)return b.name+', ab '+dm(ymd(x.start));const w=wkDiff(t,x.start)+1;return b.name+(w<=b.weeks?', Woche '+w+' von '+b.weeks:x.end>t?', Deload':', geschafft')};
-const isDel=s=>{const k=ymd(monday(s));return(cfg.deload||[]).includes(k)||autoDel(k)},norm=h=>!isDel(h.s.date),dk=()=>cfg.delKg||90,ds=()=>cfg.delSets||50;
+ if(x.start>t)return b.name+', ab '+dm(ymd(x.start));return b.name+(x.end<=t?', geschafft':isDel(ymd(t))?', Deload':', Woche '+tIdx(x,t)+' von '+tAll(x))};
+const isDel=s=>{const k=ymd(monday(s));return(cfg.deload||[]).includes(k)||autoDel(k)||(sched(),sc.m.has(k))},
+/* Trainingswochen ohne Deloads: gezählt bis zu einer Woche und insgesamt */
+tIdx=(x,m)=>{let n=0;for(let i=0;i<x.b.weeks&&addW(x.start,i)<=m;i++)if(!isDel(ymd(addW(x.start,i))))n++;return Math.max(1,n)},tAll=x=>Math.max(1,tIdx(x,addW(x.start,x.b.weeks))),norm=h=>!isDel(h.s.date),dk=()=>cfg.delKg||90,ds=()=>cfg.delSets||50;
 const saveCfg=p=>{cfg={...cfg,...p};return put('config/main',cfg)};
 /* Deload-Last: Prozent der Gesamtlast, bei Calisthenics also samt Körpergewicht */
 const lighter=(e,bw,kg)=>{const v=num(kg);if(v==null||e.load==='none')return kg;const q=dk()/100,b=base(e,bw),r=(x,s)=>inp(Math.round(Math.max(0,x)/s)*s);
@@ -299,13 +310,32 @@ const lighter=(e,bw,kg)=>{const v=num(kg);if(v==null||e.load==='none')return kg;
 function renew(){for(const d of Object.values(drafts))if(!d.edit)for(const id in d.sets)if(d.sets[id].every(x=>!x.done&&F3.every(k=>!x[k])))delete d.sets[id];keep()}
 
 function form(html,ok){const D=$('dlg');D.innerHTML=`<form>${html}</form>`;const f=D.firstChild;f.onsubmit=e=>{e.preventDefault();ok()};for(const b of f.querySelectorAll('[data-x]'))b.onclick=()=>D.close();if(!D.open)D.showModal();D.scrollTop=0;return f}
-function deloadSheet(){const m=monday(today()),W=Array.from({length:8},(_,i)=>{const a=new Date(m);a.setDate(a.getDate()+7*i);const z=new Date(a);z.setDate(z.getDate()+6);return{k:ymd(a),t:(i===0?'Diese Woche':i===1?'Nächste Woche':'In '+i+' Wochen')+', '+dm(ymd(a))+' bis '+dm(ymd(z))}});
- form(`<h2>Deload</h2><p>In einer Deload-Woche schlägt der Tracker weniger vor. Sie zählt nicht im Vergleich und nicht in der 1RM-Kurve.</p>
- <div class="two"><label>Last (%)<input id="dl-kg" inputmode="numeric" value="${dk()}"></label><label>Sätze (%)<input id="dl-s" inputmode="numeric" value="${ds()}"></label></div>
- <div>${W.map((w,i)=>`<label class="c"><input type="checkbox" id="dl-${i}" value="${w.k}" ${autoDel(w.k)?'checked disabled':(cfg.deload||[]).includes(w.k)?'checked':''}><span>${w.t}${autoDel(w.k)?'<br><span class="mut" style="font-weight:400">Aus dem Saisonplan</span>':''}</span></label>`).join('')}</div>
- <div class="row"><button class="p g">Speichern</button><button type="button" data-x>Abbrechen</button></div>`,async()=>{const pc=(i,d)=>Math.min(100,Math.max(10,Math.round(num($(i).value)||d))),old=cfg;
-  const ok=await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50),deload:[...(cfg.deload||[]).filter(k=>!W.some(w=>w.k===k)),...W.filter((w,i)=>$('dl-'+i).checked&&!$('dl-'+i).disabled).map(w=>w.k)]});
-  if(!ok){cfg=old;return}renew();$('dlg').close();show('train')})}
+let calB=4;
+function calSheet(keep){const D=$('dlg'),top=keep?D.scrollTop:0,t=mon0(),S=sched(),end=new Date(Math.max(addW(t,16),S.length?addW(S.at(-1).end,2):0)),tr=new Set(sess.map(s=>s.date)),td=today();
+ const colr=x=>SW[[5,1,7,3,8,4,6,2][bl().findIndex(b=>b.id===x.b.id)%8]][0];let mo='',lb=null,H='';
+ for(let w=addW(t,-calB);w<end;w=addW(w,1)){const k=ymd(w),x=S.find(y=>y.start<=w&&w<y.end),su=new Date(w.getFullYear(),w.getMonth(),w.getDate()+6),m=su.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),dl=isDel(k);
+  if(m!==mo){H+=`<p><b>${m}</b></p>`;mo=m}
+  if(x&&x.b.id!==lb)H+=`<p class="cbn" style="--c:${colr(x)}"><i></i>${esc(x.b.name)}, ${wks(tAll(x))}</p>`;else if(!x&&lb&&w<addW(t,16))H+='<p class="mut">Nichts geplant</p>';lb=x?x.b.id:null;
+  H+=`<button type="button" class="cw ${x?'':'free'} ${dl?'dl':''} ${w<t?'past':+w===+t?'now':''}" data-wk="${k}" ${x?`style="--c:${colr(x)}"`:''} aria-label="Woche ab ${dm(k)}${x?', '+esc(x.b.name):''}${dl?', Deload':''}">${Array.from({length:7},(_,i)=>{const d=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i));return`<span class="${tr.has(d)?'x':''} ${d===td?'t':''}">${+d.slice(8)}</span>`}).join('')}<b>${dl?'Deload':x?'Wo. '+tIdx(x,w):''}</b></button>`}
+ const f=form(`<div class="row"><h2 class="g">Kalender</h2><button type="button" data-x>Schließen</button></div><p>Tippe auf eine Woche, um dort einen Deload zu setzen oder zu entfernen.</p>
+ <div class="cal"><button type="button" class="t" id="cal-b">Frühere Wochen zeigen</button><div class="cwh">${['Mo','Di','Mi','Do','Fr','Sa','So',''].map(d=>`<span>${d}</span>`).join('')}</div>${H}</div>
+ <p class="mut">Gefüllter Kreis: Training eingetragen. Gestrichelt: Deload. Dicker Rahmen: diese Woche.</p>
+ <h3>Deload-Vorschläge</h3><div class="two"><label>Last (%)<input id="dl-kg" inputmode="numeric" value="${dk()}"></label><label>Sätze (%)<input id="dl-s" inputmode="numeric" value="${ds()}"></label></div>
+ <button type="button" id="cal-s">Saisonplan</button>`,()=>{});
+ D.scrollTop=top;$('cal-b').onclick=()=>{calB+=12;calSheet()};$('cal-s').onclick=blockSheet;
+ const pc=(i,d)=>Math.min(100,Math.max(10,Math.round(num($(i).value)||d)));for(const i of['dl-kg','dl-s'])$(i).onchange=async()=>{const old=cfg;if(!await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50)}))cfg=old;$(i).value=i==='dl-kg'?dk():ds();renew();show(view,true)};
+ for(const b of f.querySelectorAll('[data-wk]'))b.onclick=async()=>{if(await weekDel(b.dataset.wk)){renew();show(view,true);calSheet(true)}}}
+/* Deload in einer Woche setzen, einschieben oder entfernen */
+async function weekDel(k){const w=monday(k),t=mon0(),x=sched().find(y=>y.start<=w&&w<y.end),S=sched(),past=w<t,n=x&&esc(x.b.name)&&x.b.name,i=x?wkDiff(w,x.start):-1,more=x&&S.some(y=>y.start>=x.end),nach=more?', spätere Blöcke rücken bei Bedarf nach':'',ti=`Woche ab ${dm(k)}`,bis=d=>dm(ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)));
+ const abs=on=>saveCfg({deload:on?[...new Set([...(cfg.deload||[]),k])]:(cfg.deload||[]).filter(z=>z!==k)});
+ if(autoDel(k)){if(past){toast('Dieser Deload ist schon vorbei.');return false}const r=await ask(ti,`Geplanter Deload am Ende von „${n}“.`,[['later',`Eine Woche später, „${n}“ bekommt eine Trainingswoche mehr`],['off',`Deload streichen${more?', spätere Blöcke rücken bei Bedarf vor':''}`]]);
+  return r==='later'?setBlock(x.b.id,{weeks:x.b.weeks+1}):r==='off'?setBlock(x.b.id,{del:false}):false}
+ if(isDel(k)){const inn=x&&(x.b.dl||[]).includes(i),O=[['train',x?'Wieder normale Trainingswoche':'Deload entfernen']];if(inn&&!past&&x.b.weeks>1)O.push(['cut',`Woche ganz streichen, „${n}“ endet eine Woche früher`]);
+  const r=await ask(ti,x?`Deload in „${n}“.`:'Hier ist ein Deload eingetragen.',O);if(!r)return false;if((cfg.deload||[]).includes(k)&&!await abs(false))return false;
+  return!inn?true:r==='cut'?setBlock(x.b.id,{weeks:x.b.weeks-1,dl:x.b.dl.filter(z=>z!==i).map(z=>z>i?z-1:z)}):setBlock(x.b.id,{dl:x.b.dl.filter(z=>z!==i)})}
+ if(!x||past){const r=await ask(ti,past?'Diese Woche ist schon vorbei.':'Hier ist kein Block geplant.',[['on',past?'Nachträglich als Deload markieren':'Deload setzen']]);return r?abs(true):false}
+ const r=await ask(ti,`Das ist Woche ${tIdx(x,w)} von ${tAll(x)} in „${n}“.`,[['ins',`Deload einschieben: „${n}“ geht dann bis ${bis(addW(x.end,1))} statt ${bis(x.end)}${nach}`],['rep',`Deload statt Training: Ende bleibt am ${bis(x.end)}`]]);if(!r)return false;
+ const dl=x.b.dl||[];return r==='ins'?setBlock(x.b.id,{weeks:x.b.weeks+1,dl:[...dl.map(z=>z>=i?z+1:z),i]}):setBlock(x.b.id,{dl:[...dl,i]})}
 async function useBlock(id){if(!await saveCfg({block:id,skip:''}))return false;vw=null;setDays();cur=days[0]?.id||null;vb=pd=null;edit=false;ls.set('cur',cur);return true}
 /* Offene Trainings abschließen: abgehakte Sätze sind gespeichert, nur der Entwurf fällt weg */
 async function settle(D){for(const k of Object.keys(drafts)){const d=drafts[k];if(D&&!D.includes(k))continue;if(d.edit&&!d.dirty){delete drafts[k];continue}if(!live(d)){if(D)delete drafts[k];continue}if(!await flush(d))return false;delete drafts[k];restT=0}
@@ -315,10 +345,11 @@ function planBlock(id){vw=id===act()?null:id;setDays();cur=days[0]?.id||null;edi
 const span=x=>dm(ymd(x.start))+' bis '+dm(ymd(new Date(x.end.getFullYear(),x.end.getMonth(),x.end.getDate()-1)),1);
 function blockSheet(){const a=act(),S=sched(),t=mon0(),last=S.at(-1),fut=S.length&&last.end>t;
  const f=form(`<h2>Saisonplan</h2>${fut?`<p class="mut">Geplant bis ${span(last).split(' bis ')[1]}, noch ${wkDiff(last.end,t)} ${wkDiff(last.end,t)===1?'Woche':'Wochen'}</p>`:'<p class="mut">Gib einem Block eine Dauer, dann siehst du hier die Wochen und die App erinnert dich an den Wechsel.</p>'}
- <div>${bl().map(b=>{const x=slot(b.id),n=x?wkDiff(t,x.start):0;return`<button type="button" class="se" data-b="${esc(b.id)}"><span class="hd"><span>${esc(b.name)}</span><b>${b.id===a?'Aktiv':'Ändern'}</b></span><span class="mut" style="display:block">${x?span(x)+', '+b.weeks+(b.weeks===1?' Woche':' Wochen')+(b.del?' und Deload':''):'Ohne feste Dauer'}, ${inBlock(b.id).length} Tage im Plan</span>${x?`<span class="wks" aria-hidden="true">${Array.from({length:b.weeks+(b.del?1:0)},(_,i)=>`<i class="${i>=b.weeks?'dl ':''}${i<n?'p ':''}${i===n?'n':''}"></i>`).join('')}</span>`:''}</button>`}).join('')}</div>
+ <div>${bl().map(b=>{const x=slot(b.id),n=x?wkDiff(t,x.start):0;return`<button type="button" class="se" data-b="${esc(b.id)}"><span class="hd"><span>${esc(b.name)}</span><b>${b.id===a?'Aktiv':'Ändern'}</b></span><span class="mut" style="display:block">${x?span(x)+', '+wks(tAll(x))+(b.weeks-tAll(x)+(b.del?1:0)?' und '+(b.weeks-tAll(x)+(b.del?1:0)===1?'Deload':b.weeks-tAll(x)+(b.del?1:0)+' Deloads'):''):'Ohne feste Dauer'}, ${inBlock(b.id).length} Tage im Plan</span>${x?`<span class="wks" aria-hidden="true">${Array.from({length:b.weeks+(b.del?1:0)},(_,i)=>`<i class="${isDel(ymd(addW(x.start,i)))?'dl ':''}${i<n?'p ':''}${i===n?'n':''}"></i>`).join('')}</span>`:''}</button>`}).join('')}</div>
  ${S.length?'<p class="mut">Gefüllt ist geschafft, umrandet ist diese Woche, gestrichelt ist Deload.</p>':''}
- <div class="row"><button type="button" class="p g" id="bl-new">Block planen</button><button type="button" data-x>Schließen</button></div><button type="button" id="bl-share">Aktiven Plan teilen</button>`,()=>{});
+ <div class="row"><button type="button" class="p g" id="bl-new">Block planen</button><button type="button" data-x>Schließen</button></div><div class="row"><button type="button" class="g" id="bl-cal">Kalender</button><button type="button" class="g" id="bl-share">Aktiven Plan teilen</button></div>`,()=>{});
  for(const b of f.querySelectorAll('[data-b]'))b.onclick=()=>blockEdit(b.dataset.b);
+ $('bl-cal').onclick=()=>calSheet();
  $('bl-share').onclick=()=>savePlan(true);$('bl-new').onclick=newBlock}
 
 /* Felder für Dauer, Deload und Startwoche */
@@ -330,8 +361,8 @@ function durHtml(id){const b=id&&bl().find(x=>x.id===id),x=id&&slot(id),t=mon0()
   O.push([ymd(d),(af&&!oc?'Direkt nach '+af.b.name:n===0?'Diese Woche':n===1?'Nächste Woche':n<0?'Vor '+-n+(n===-1?' Woche':' Wochen'):'In '+n+' Wochen')+', '+dm(ymd(d))+(oc?' (belegt: '+oc.b.name+')':''),!oc&&d>=t])}
  const sel=x?ymd(x.start):first&&!x&&first<t?O[0][0]:(O.find(o=>o[2])||O[0])[0];
  return`<div style="display:grid;gap:14px"><label>Dauer<select id="sp-w">${started?'':`<option value="0" ${W?'':'selected'}>Ohne feste Dauer</option>`}${Array.from({length:16},(_,k)=>k+1).filter(k=>k>=min).map(k=>`<option value="${k}" ${k===W?'selected':''}>${k} ${k===1?'Woche':'Wochen'}</option>`).join('')}</select></label>
- ${started?`<p class="mut" >Start war am ${dm(ymd(x.start))}</p>`:`<label id="sp-sl">Startwoche<select id="sp-s">${O.map(o=>`<option value="${o[0]}" ${o[0]===sel?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`}</div>
- <label class="c" id="sp-dl"><input type="checkbox" id="sp-d" ${b?.del?'checked':''}>Danach eine Deload-Woche</label>`}
+ ${started?`<p class="mut">Start war am ${dm(ymd(x.start))}</p>`:`<label id="sp-sl">Startwoche<select id="sp-s">${O.map(o=>`<option value="${o[0]}" ${o[0]===sel?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`}</div>
+ <label class="c" id="sp-dl"><input type="checkbox" id="sp-d" ${b?.del?'checked':''}>Danach eine Deload-Woche</label>${b?.dl?.length?`<p class="mut">Die Dauer enthält ${b.dl.length===1?'eine eingeschobene Deload-Woche':b.dl.length+' eingeschobene Deload-Wochen'}.</p>`:''}`}
 const durSync=()=>{const s=()=>{const o=$('sp-w').value==='0';$('sp-dl').hidden=o;if($('sp-sl'))$('sp-sl').hidden=o};$('sp-w').onchange=s;s()};
 const durRead=()=>{const w=+$('sp-w').value;return w?{weeks:w,del:$('sp-d').checked,...($('sp-s')?{start:$('sp-s').value}:{})}:{weeks:0,del:false,start:''}};
 /* Der erste Block der Kette braucht immer eine feste Startwoche */
@@ -417,7 +448,7 @@ function due(){const S=sched(),t=mon0(),a=act(),c=S.find(x=>x.start<=t&&t<x.end)
  if(c&&c.b.id!==a&&cfg.skip!==c.b.id){const n=esc(c.b.name),fwd=!x||x.start<c.start;return`<div class="bn"><p><b>${fwd&&x?`„${esc(x.b.name)}“ geschafft`:`Laut Saisonplan ist „${n}“ dran`}</b></p><p>${fwd?`Jetzt „${n}“ starten?`:'Du trainierst gerade einen anderen Block.'}</p><div class="row" style="margin-top:10px"><button class="p" data-a="goblock" data-id="${esc(c.b.id)}">${fwd?'Starten':'Wechseln'}</button>${fwd?`<button data-a="waitblock" data-id="${esc(c.b.id)}">Noch eine Woche</button>`:`<button data-a="skipblock" data-id="${esc(c.b.id)}">So lassen</button>`}</div></div>`}
  if(!c&&x&&x.end<=t&&!S.some(y=>y.start>t)&&cfg.skip!=='end:'+a)return`<div class="bn"><p><b>„${esc(x.b.name)}“ geschafft</b></p><p>Es ist kein weiterer Block geplant.</p><div class="row" style="margin-top:10px"><button class="p" data-a="nextblock">Nächsten Block planen</button><button data-a="skipblock" data-id="end:${esc(a)}">Später</button></div></div>`;
  return''}
-$('b-block').onclick=blockSheet;$('b-del').onclick=deloadSheet;
+$('b-block').onclick=blockSheet;$('b-del').onclick=()=>{calB=4;calSheet()};
 
 /* ---- Speichern ---- */
 function msg(t){$('msg').hidden=!t;$('msg').firstElementChild.textContent=t||''}
@@ -449,9 +480,23 @@ function draft(){if(!cur)return null;let d=drafts[cur];
  return d}
 const live=d=>Object.values(d?.sets||{}).some(a=>a.some(x=>x.done));
 
+/* ---- Farben: aus einer Farbe entstehen alle Töne, Schrift bleibt immer lesbar ---- */
+const COL={col:'#c92a1c',colDel:'#1f5f8b'},SW=[['#c92a1c','Rot'],['#b34a00','Orange'],['#7a5c00','Gold'],['#1f7a3d','Grün'],['#0f766e','Petrol'],['#1f5f8b','Blau'],['#4338ca','Indigo'],['#7e3aa8','Violett'],['#b0246b','Pink'],['#333333','Schwarz']];
+const okCol=(k,v=cfg[k])=>/^#[0-9a-f]{6}$/i.test(v||'')?v.toLowerCase():COL[k];
+const rgb=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)),mix=(a,b,p)=>{const x=rgb(a),y=rgb(b);return'#'+x.map((v,i)=>Math.round(v*p+y[i]*(1-p)).toString(16).padStart(2,'0')).join('')};
+const lum=c=>{const v=rgb(c).map(x=>(x/=255)<=.03928?x/12.92:((x+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2]},con=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const until=(c,bg,to,m)=>{let r=c;for(let i=0;i<20&&con(r,bg)<m;i++)r=mix(r,to,.88);return r};
+function paint(dl){const R=document.documentElement,k=dl?'colDel':'col',c=okCol(k),own=c!==COL[k],P=['--red','--acc','--soft','--line','--mut'];R.classList.toggle('dl',dl);
+ const a=until(c,'#ffffff','#000000',4.6),V=own&&[[a,mix(a,'#000000',.84)],[a,until(c,'#181112','#ffffff',6)],[mix(c,'#ffffff',.1),mix(c,'#181112',.2)],[mix(c,'#d8d8d8',.18),mix(c,'#454545',.22)],[mix(c,'#5c5c5c',.18),mix(c,'#b8b8b8',.12)]];
+ P.forEach((p,i)=>V?R.style.setProperty(p,`light-dark(${V[i][0]},${V[i][1]})`):R.style.removeProperty(p));
+ lum(a)<.05?R.style.setProperty('--plate','#fff'):R.style.removeProperty('--plate');
+ const m=document.querySelector('meta[name=theme-color]');if(m)m.content=a}
+const swatches=k=>{const c=okCol(k);return`<div class="sw" data-col="${k}">${SW.map(([h,n])=>`<button type="button" data-hex="${h}" style="background:${h}" aria-label="${n}" title="${n}" aria-pressed="${h===c}"></button>`).join('')}<input type="color" id="c${k}" aria-label="Eigene Farbe" value="${c}"></div>`};
+async function setCol(k,v){const old=cfg;if(!await saveCfg({[k]:v})){cfg=old;return}const b=document.querySelector(`[data-col=${k}]`);if(b)b.outerHTML=swatches(k);head()}
+
 /* ---- Kopf ---- */
 function head(){const day=dayOf(cur),d=draft();
- const dl=isDel(d?.date||today());$('b-block').hidden=$('b-del').hidden=!got.days;$('b-block').textContent=blkLabel(day?day.block||'b1':shown());$('b-del').textContent=dl?'Deload aktiv':'Deload';$('b-del').setAttribute('aria-pressed',dl);
+ const dl=isDel(d?.date||today());$('b-block').hidden=$('b-del').hidden=!got.days;$('b-block').textContent=blkLabel(day?day.block||'b1':shown());$('b-del').textContent=dl?'Deload aktiv':'Kalender';$('b-del').setAttribute('aria-pressed',dl);paint(dl);
  $('days').innerHTML=days.map(x=>`<button data-day="${esc(x.id)}" aria-pressed="${x.id===cur}">${esc(x.short||x.name)}</button>`).join('');
  $('title').textContent=day?day.name:'Trainingstracker';
  const o=d?order(d):[],n=o.flatMap(i=>d.sets[i]||[]),k=n.filter(x=>x.done).length;
@@ -495,7 +540,7 @@ function editor(){const day=dayOf(cur),L=day.ex.filter(i=>exs[i]);
 /* opt: Sätze, Ziel und Wochenziele je Übung gelten nur für diesen Tag, Name und Art der Übung überall */
 const setsOf=(n,d=3)=>Math.min(12,Math.max(1,Math.round(+n)||d)),cleanOpt=(o,s)=>({sets:setsOf(o?.sets,s),target:String(o?.target||'').slice(0,90),weeks:(Array.isArray(o?.weeks)?o.weeks:[]).slice(0,16).map(w=>String(w??'').slice(0,90))});
 const rawOpt=(day,id)=>day?.opt?.[id]||{sets:exs[id]?.sets,target:exs[id]?.target,weeks:[]};
-const wkOf=b=>{const x=slot(b);return x?Math.min(x.b.weeks,Math.max(1,wkDiff(mon0(),x.start)+1)):blockWeek(b)||1};
+const wkOf=b=>{const x=slot(b);return x?tIdx(x,mon0()):blockWeek(b)||1};
 const eo=(day,id)=>{const e=exs[id],o=rawOpt(day,id);if(!e)return e;const n=Math.min(wkOf(day?.block||'b1'),o.weeks?.length||0),w=n?o.weeks[n-1]:'';return{...e,sets:setsOf(w.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets)),target:w||o.target||'',wk:w?n:0}};
 /* „4x 2 Wdh., 8 kg Hilfe“ als Vorschlag lesen */
 const plan1=e=>{if(!e.wk)return{};const t=e.target,k=t.match(/(\d+(?:[.,]\d+)?)\s*kg/),r=t.match(/^\s*\d+\s*[x×]\s*(\d+)/);return{kg:e.load==='none'?null:k?inp(num(k[1])):e.load==='minus'&&/ohne Hilfe/i.test(t)?'0':null,r:r?.[1]}};
@@ -666,12 +711,12 @@ async function saveFile(name,text,share=true){const f=new File([text],name,{type
  if((share||/iPhone|iPad/.test(navigator.userAgent))&&navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function planJson(id){const b=bl().find(x=>x.id===id),D=inBlock(id),ids=[...new Set(D.flatMap(d=>d.ex))].filter(i=>exs[i]);
- return{app:'trainingsplan',name:b.name,...(b.weeks?{weeks:b.weeks,deload:!!b.del}:{}),days:D.map(d=>({name:d.name,short:d.short||'',ex:d.ex.filter(i=>exs[i]).map(i=>{const o=cleanOpt(rawOpt(d,i));return{id:i,sets:o.sets,target:o.target,...(o.weeks.length?{weeks:o.weeks}:{})}})})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))}}
+ return{app:'trainingsplan',name:b.name,...(b.weeks?{weeks:slot(id)?tAll(slot(id)):b.weeks,deload:!!b.del}:{}),days:D.map(d=>({name:d.name,short:d.short||'',ex:d.ex.filter(i=>exs[i]).map(i=>{const o=cleanOpt(rawOpt(d,i));return{id:i,sets:o.sets,target:o.target,...(o.weeks.length?{weeks:o.weeks}:{})}})})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))}}
 function savePlan(share){const b=bl().find(x=>x.id===act());if(!inBlock(act()).length){toast('Leg zuerst einen Plan an.');return}
  saveFile('trainingsplan-'+(b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plan')+'.txt',JSON.stringify(planJson(act()),null,1),share)}
 /* Wann soll ein Plan mit Dauer starten? */
 async function when(id,name,w,del){const x=slot(id),S=sched().filter(y=>y.b.id!==id),L=S.at(-1),t=mon0();
- if(x){if(x.b.weeks===w||x.start<=t)return{};const r=await ask('Dauer anpassen?',`Der Plan ist für ${wks(w)} gemacht, „${name}“ dauert ${wks(x.b.weeks)}.`,[['set',`Auf ${wks(w)} setzen`],['keep','So lassen']]);return!r?null:r==='keep'?{}:{weeks:w,del:!!(del||x.b.del),start:ymd(x.start)}}
+ if(x){if(tAll(x)===w||x.start<=t)return{};const r=await ask('Dauer anpassen?',`Der Plan ist für ${wks(w)} gemacht, „${name}“ dauert ${wks(tAll(x))}.`,[['set',`Auf ${wks(w)} setzen`],['keep','So lassen']]);return!r?null:r==='keep'?{}:{weeks:w,del:!!(del||x.b.del),start:ymd(x.start)}}
  const O=[];if(L&&L.end>t)O.push(['chain',`Direkt nach „${L.b.name}“, ab ${dm(ymd(L.end))}`]);O.push(['now','Diese Woche'],['none','Ohne feste Dauer']);
  const r=await ask('Wann starten?',`„${name}“ geht über ${wks(w)}${del?' plus Deload':''}.`,O);return!r?null:r==='none'?{}:{weeks:w,del:!!del,start:ymd(r==='chain'?L.end:t)}}
 async function loadPlan(file){const O=pend;pend=null;let t='';try{t=await file.text()}catch{}return loadText(t,O)}
@@ -766,6 +811,7 @@ function setv(){$('v-set').innerHTML=`<div class="t1" style="margin:-12px 0 16px
  <p class="mut" style="margin-top:10px">Mit negativem Zusatz, z. B. −6, rechnest du Hilfe ein. Am genauesten sind Sätze mit 1 bis 10 Wiederholungen.</p>
  </div><div data-ip="dat" ${it==='dat'?'':'hidden'}><h2>Trainingsplan</h2><p style="margin-top:8px">Speichert die Tage und Übungen des aktiven Blocks als Datei, ohne deine Trainings. So kannst du ihn auch per WhatsApp verschicken. Ein geladener Plan kommt als neuer Block dazu.</p>
  <div class="row" style="margin-top:12px"><button class="p" id="plshare">Plan teilen</button><button id="plsave">Auf dem Handy speichern</button><button data-a="planload">Plan laden</button><button id="plki">Mit KI erstellen</button></div><p class="mut" style="margin-top:10px">Plan bekommen? Speichere die Datei aus WhatsApp auf deinem Handy und wähl sie dann hier mit „Plan laden“ aus.</p>
+ <h3 style="margin-top:26px">Farben</h3><p style="margin-top:8px;font-weight:500">Normale Wochen</p>${swatches('col')}<p style="margin-top:14px;font-weight:500">Deload-Wochen</p>${swatches('colDel')}<p class="mut" style="margin-top:10px">Ganz rechts wählst du eine eigene Farbe. Sehr helle Farben dunkelt die App ab, damit alles lesbar bleibt.</p>
  <h3 style="margin-top:26px">Trainings exportieren</h3><button id="csv" style="margin-top:10px">Alle Trainings als CSV kopieren</button>
  <h3 style="margin-top:26px">Sicherung</h3><p style="margin-top:8px">Deine Trainings liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, z. B. vor einem Handywechsel.</p>
  <div class="row" style="margin-top:12px"><button class="p" id="bak">Sicherung speichern</button><button id="res">Sicherung laden</button><input type="file" id="resf" accept=".json,application/json" hidden></div>
@@ -774,7 +820,8 @@ function setv(){$('v-set').innerHTML=`<div class="t1" style="margin:-12px 0 16px
 function calc(){const bw=num($('c-bw').value),kg=num($('c-kg').value.replace('−','-'))||0,r=num($('c-r').value);$('c-out').innerHTML=Object.values(FORM).map(([n,f])=>{const s=bw+kg,t=bw&&r>=1&&s>0?(r===1?s:f(s,r)):null;return`<div class="li"><span>${n}</span><span><b>${t==null?'–':rmTxt({load:'plus'},t-bw)}</b></span></div>`}).join('')}
 $('v-set').addEventListener('click',e=>{const b=e.target.closest('[data-it]');if(b){it=b.dataset.it;setv();return}if(e.target.id==='libnew')sheet(null,true);if(e.target.id==='plki')kiSheet(null);if(e.target.id==='plshare')savePlan(true);if(e.target.id==='plsave')savePlan(false);if(e.target.dataset.a==='planload')$('planf').click()});
 $('v-set').addEventListener('input',e=>{if(e.target.id.startsWith('c-'))calc()});
-$('v-set').addEventListener('change',e=>{if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({})}});
+$('v-set').addEventListener('click',e=>{const b=e.target.closest('[data-hex]');if(b)setCol(b.parentElement.dataset.col,b.dataset.hex)});
+$('v-set').addEventListener('change',e=>{const s=e.target.type==='color'&&e.target.closest('[data-col]');if(s)setCol(s.dataset.col,e.target.value);if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({})}});
 $('v-set').addEventListener('click',async e=>{if(e.target.id!=='csv')return;const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',R=[['Datum','Block','Deload','Tag','Körpergewicht','Übung','Belastung','Satz','kg','Links','Rechts/beide','Einheit','Notiz']];
  for(const s of sess)for(const it of s.items||[])it.sets.forEach((x,i)=>R.push([s.date,s.blockName,isDel(s.date)?'ja':'',s.dayName,inp(s.bw),it.name,LOAD[it.load],i+1,inp(x.kg),inp(x.l),inp(x.r),it.unit==='sec'?'Sek.':'Wdh.',it.note]));
  try{await navigator.clipboard.writeText(R.map(r=>r.map(q).join(';')).join('\n'));toast('Kopiert.')}catch{toast('Kopieren wurde vom Browser blockiert.')}});
