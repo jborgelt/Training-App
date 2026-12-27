@@ -1,6 +1,6 @@
 // Liefert die App aus dem Cache. Neue Versionen legt erst die Seite selbst hier ab, wenn man zustimmt.
 // Der Cachename bleibt deshalb immer gleich.
-const C='training-app',F=['./','index.html','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png'];
+const C='training-app',F=['./','index.html','manifest.webmanifest?2','icon2-180.png','icon2-192.png','icon2-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(async c=>{if(!await c.match('./'))await c.addAll(F.map(f=>new Request(f,{cache:'reload'})))}).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('training-')&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||r.url.includes('version.txt')||r.url.includes('index.html?v='))return;
