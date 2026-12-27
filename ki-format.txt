@@ -23,13 +23,13 @@ Frag mich zuerst kurz nach, falls dir wichtige Angaben fehlen (Leistungsstand, V
 Regeln:
 - Nutze wenn möglich die Übungs-IDs aus der Liste unten, genau so geschrieben. Jede Übung höchstens einmal pro Tag.
 - Fehlt eine Übung, lege sie in "ex" mit eigener ID an (nur Kleinbuchstaben, Zahlen, Bindestrich). Sonst lass "ex" leer: {}.
-- load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht.
+- load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht; "cardio" = Laufen, Rad, Schwimmen usw. mit Strecke und Zeit.
 - unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other.
 - sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen.
 - weekday ist optional: 1 = Montag bis 7 = Sonntag. Lass zwischen schweren Tagen für dieselben Muskeln mindestens einen Tag frei.
 - rest: geplante Pause nach jedem Satz in Sekunden, z. B. 180.
 - weeks beim Plan: 1 bis 16. deload: true nur, wenn danach eine zusätzliche Deload-Woche folgen soll.
-- weeks bei einer Übung ist optional: genau ein Text pro Woche, höchstens 90 Zeichen, immer in der Form "Sätze x Wiederholungen, Gewicht", z. B. "5x 3 Wdh., 20 kg", "3x 8 s, 4 kg Hilfe" oder "3x 1 Wdh. ohne Hilfe". Keine Spannen beim Gewicht, die App liest daraus Sätze, Wiederholungen und kg.
+- weeks bei einer Übung ist optional: genau ein Text pro Woche, höchstens 90 Zeichen, immer in der Form "Sätze x Wiederholungen, Gewicht", z. B. "5x 3 Wdh., 20 kg", "3x 8 s, 4 kg Hilfe" oder "3x 1 Wdh. ohne Hilfe". Bei Cardio z. B. "1x 5 km, 30 min" oder "6x 0,4 km, 2 min". Keine Spannen beim Gewicht, die App liest daraus Sätze, Wiederholungen und kg.
 - Nenne nur Gewichte, wenn du meine Werte kennst.
 
 Verfügbare Übungen (ID = Name [load, unit]):
@@ -123,3 +123,21 @@ abduktoren = Abduktoren [ext, reps]
 
 Gym, Sonstiges:
 cable-crunches = Cable Crunches [ext, reps]
+
+Cardio, Sonstiges:
+laufen = Laufen [cardio, min]
+intervalllauf = Intervalllauf [cardio, min]
+laufband = Laufband [cardio, min]
+gehen = Gehen [cardio, min]
+wandern = Wandern [cardio, min]
+radfahren = Radfahren [cardio, min]
+ergometer = Fahrradergometer [cardio, min]
+spinning = Spinning [cardio, min]
+schwimmen = Schwimmen [cardio, min]
+rudergeraet = Rudergerät [cardio, min]
+crosstrainer = Crosstrainer [cardio, min]
+treppensteiger = Treppensteiger [cardio, min]
+seilspringen = Seilspringen [cardio, min]
+ski-ergometer = Ski-Ergometer [cardio, min]
+air-bike = Air Bike [cardio, min]
+inlineskaten = Inlineskaten [cardio, min]
