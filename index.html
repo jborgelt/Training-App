@@ -107,14 +107,21 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
  set(t){const j=JSON.parse(t);if(j.app!=='trainingstracker'||!j.data||typeof j.data!=='object')throw 0;write(j.data);localStorage.removeItem('drafts')}};
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-/* Neue Version? Beim Öffnen und Zurückkehren prüfen, dann einmal neu laden. */
-window.APPV='27.12.2026 03:22';
+/* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
+window.APPV='27.12.2026 03:26';
+let later=null;
+const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
+ b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
+ b.innerHTML='<div style="max-width:728px;margin:auto"><p style="font-weight:600">Neue Version verfügbar</p><p style="font-size:15px">Deine Trainings und Eingaben bleiben erhalten.</p><div class="row" style="margin-top:8px"><button class="p" id="updyes">Jetzt laden</button><button id="updno" style="background:none;color:inherit">Später</button></div></div>';
+ document.body.prepend(b);
+ document.getElementById('updno').onclick=()=>{later=v;b.remove()};
+ document.getElementById('updyes').onclick=async e=>{const y=e.target,p=b.querySelectorAll('p')[1];y.disabled=true;y.textContent='Lädt …';
+  try{const r=await fetch('index.html?v='+encodeURIComponent(v),{cache:'no-store'}),t=await r.clone().text();if(!r.ok||!t.includes("APPV='"+v+"'"))throw 0;
+   if('caches'in window&&navigator.serviceWorker?.controller){const c=await caches.open('training-app'),H={headers:{'Content-Type':'text/html; charset=utf-8'}};await c.put('./',new Response(t,H));await c.put('index.html',new Response(t,H))}
+   location.reload()}
+  catch{p.textContent='Das hat noch nicht geklappt. Versuch es in ein paar Minuten noch einmal.';y.disabled=false;y.textContent='Jetzt laden'}}};
 window.checkUpdate=async force=>{let v;try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return'offline';v=(await r.text()).trim()}catch{return'offline'}
- if(v===window.APPV)return'ok';
- let tried;try{tried=sessionStorage.getItem('upd')}catch{}
- if(!force&&(tried===v||document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)))return'new';
- try{sessionStorage.setItem('upd',v);await fetch('./',{cache:'reload'});await(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
- location.reload();return'new'};
+ if(v===window.APPV)return'ok';if(force||later!==v)askUpdate(v);return'new'};
 if(location.protocol.startsWith('http')){checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()})}
 }
 </script>
@@ -342,7 +349,7 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
 $('v-train').addEventListener('input',ev=>{const t=ev.target,id=t.closest('[data-ex]')?.dataset.ex;if(edit)return;const d=draft();
  if(t.id==='bw')d.bw=t.value;else if(t.id==='date')d.date=t.value||null;else if('note'in t.dataset)d.notes[id]=t.value;else if(t.dataset.k)d.sets[id][t.dataset.i][t.dataset.k]=t.value;else return;
  for(const c of $('v-train').querySelectorAll('.ex'))if(!id||c.dataset.ex===id)c.querySelector('.inf').innerHTML=info(c.dataset.ex,d);
- if(live(d)){d.date=d.date||today();touch(d)}else keep()});
+ d.u=Date.now();if(live(d)){d.date=d.date||today();touch(d)}else keep()});
 $('v-train').addEventListener('change',ev=>{if(ev.target.id==='date'&&!draft().edit){renew();train();return}if(ev.target.id==='dayname'){const day=dayOf(cur);day.name=ev.target.value.trim()||'Training';day.short='';head();saveDay(day)}});
 $('v-train').addEventListener('pointerdown',ev=>{const g=ev.target.closest('.grip');if(!g)return;ev.preventDefault();const r=g.closest('.ed'),L=$('list'),from=[...L.children].indexOf(r);r.classList.add('drag');g.setPointerCapture(ev.pointerId);
  const mv=e=>{const p=r.previousElementSibling,n=r.nextElementSibling;if(p&&e.clientY<p.getBoundingClientRect().top+p.offsetHeight/2)n?L.insertBefore(p,n):L.append(p);else if(n&&e.clientY>n.getBoundingClientRect().top+n.offsetHeight/2)L.insertBefore(n,r)};
@@ -458,7 +465,7 @@ async function start(hot){drafts=hot?.drafts||ls.get('drafts')||{};
  if(!db){clearTimeout(slow);msg('Hier kann nichts gespeichert werden. Öffne den Tracker in Claude, während du angemeldet bist.');return}
  const sub=(c,fn)=>db.collection(c).onSnapshot(s=>{if(!s.docs.length&&s.metadata?.fromCache)return;fn(s.docs.map(d=>({...d.data(),id:d.id})));got[c]=true;
   if(got.days&&got.ex&&got.sessions&&!got.all){got.all=true;clearTimeout(slow);msg('');
-   for(const k in drafts){const d=drafts[k],old=(d.date&&d.date!==today()&&Date.now()-(d.t||0)>288e5)||!live(d);if(!dayOf(k)||old){if(live(d)&&d.dirty)flush(d).then(ok=>{if(ok){delete drafts[k];keep()}});else if(!hot)delete drafts[k]}else if(d.dirty)flush(d)}keep()}
+   for(const k in drafts){const d=drafts[k],old=(d.date&&d.date!==today()&&Date.now()-(d.t||0)>288e5)||(!live(d)&&!(d.u&&Date.now()-d.u<288e5));if(!dayOf(k)||old){if(live(d)&&d.dirty)flush(d).then(ok=>{if(ok){delete drafts[k];keep()}});else if(!hot)delete drafts[k]}else if(d.dirty)flush(d)}keep()}
   fresh()},()=>{clearTimeout(slow);msg('Deine Daten konnten nicht geladen werden. Öffne die Seite noch einmal.')});
  sub('days',a=>{allDays=a.map(x=>({...x,ex:[...(x.ex||[])]}));setDays()});
  sub('blocks',a=>{blocks=a.sort((x,y)=>x.pos-y.pos);setDays()});
