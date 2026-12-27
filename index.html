@@ -97,6 +97,7 @@ label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{m
 <div id="toast" role="status" hidden></div>
 <input type="file" id="planf" accept=".txt,.json,text/plain,application/json" hidden>
 <dialog id="dlg"></dialog>
+<dialog id="ask"></dialog>
 <nav><div class="w" id="nav"></div></nav>
 <script>
 /* Lokaler Speicher: alle Daten liegen nur auf diesem Gerät (localStorage, Schlüssel "db"). */
@@ -117,7 +118,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 04:22';
+window.APPV='27.12.2026 04:29';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -316,19 +317,20 @@ function blockSheet(){const a=act(),S=sched(),t=mon0(),last=S.at(-1),fut=S.lengt
  const f=form(`<h2>Saisonplan</h2>${fut?`<p class="mut">Geplant bis ${span(last).split(' bis ')[1]}, noch ${wkDiff(last.end,t)} ${wkDiff(last.end,t)===1?'Woche':'Wochen'}</p>`:'<p class="mut">Gib einem Block eine Dauer, dann siehst du hier die Wochen und die App erinnert dich an den Wechsel.</p>'}
  <div>${bl().map(b=>{const x=slot(b.id),n=x?wkDiff(t,x.start):0;return`<button type="button" class="se" data-b="${esc(b.id)}"><span class="hd"><span>${esc(b.name)}</span><b>${b.id===a?'Aktiv':'Ändern'}</b></span><span class="mut" style="display:block">${x?span(x)+', '+b.weeks+(b.weeks===1?' Woche':' Wochen')+(b.del?' und Deload':''):'Ohne feste Dauer'}, ${inBlock(b.id).length} Tage im Plan</span>${x?`<span class="wks" aria-hidden="true">${Array.from({length:b.weeks+(b.del?1:0)},(_,i)=>`<i class="${i>=b.weeks?'dl ':''}${i<n?'p ':''}${i===n?'n':''}"></i>`).join('')}</span>`:''}</button>`}).join('')}</div>
  ${S.length?'<p class="mut">Gefüllt ist geschafft, umrandet ist diese Woche, gestrichelt ist Deload.</p>':''}
- <div class="row"><button type="button" class="p g" id="bl-new">Nächsten Block planen</button><button type="button" data-x>Schließen</button></div><button type="button" id="bl-share">Aktiven Plan teilen</button>`,()=>{});
+ <div class="row"><button type="button" class="p g" id="bl-new">Block planen</button><button type="button" data-x>Schließen</button></div><button type="button" id="bl-share">Aktiven Plan teilen</button>`,()=>{});
  for(const b of f.querySelectorAll('[data-b]'))b.onclick=()=>blockEdit(b.dataset.b);
  $('bl-share').onclick=()=>savePlan(true);$('bl-new').onclick=newBlock}
 
 /* Felder für Dauer, Deload und Startwoche */
-function durHtml(id){const b=id&&bl().find(x=>x.id===id),x=id&&slot(id),t=mon0(),S=sched(),i=x?S.indexOf(x):-1,prev=x?S[i-1]:S.at(-1),c=prev?prev.end:null,started=x&&x.start<=t;
+function durHtml(id){const b=id&&bl().find(x=>x.id===id),x=id&&slot(id),t=mon0(),S=sched(),started=x&&x.start<=t;
  const min=started?Math.min(b.weeks,Math.max(1,wkDiff(t,x.start)+1)):1,W=b?b.weeks||0:5;
  const fs=id&&sess.find(s=>blockOf(s)===id),first=fs&&wkDiff(t,monday(fs.date))<=12?monday(fs.date):null;
- let lo=first&&!x&&first<t?first:t;if(c&&c>lo)lo=c;const O=[];if(c&&c>=t)O.push(['','Direkt nach '+prev.b.name+', '+dm(ymd(c))]);
- for(let k=c&&c>=t?1:0;k<=16;k++){const d=addW(lo,k),n=wkDiff(d,t);O.push([ymd(d),(n===0?'Diese Woche':n===1?'Nächste Woche':n<0?'Vor '+-n+(n===-1?' Woche':' Wochen'):'In '+n+' Wochen')+', '+dm(ymd(d))])}
- const sel=x&&O.some(o=>o[0]===(b.start||''))?b.start||'':x&&O.some(o=>o[0]===ymd(x.start))?ymd(x.start):O[0][0];
- return`<div class="two"><label>Dauer<select id="sp-w">${started?'':`<option value="0" ${W?'':'selected'}>Ohne feste Dauer</option>`}${Array.from({length:16},(_,k)=>k+1).filter(k=>k>=min).map(k=>`<option value="${k}" ${k===W?'selected':''}>${k} ${k===1?'Woche':'Wochen'}</option>`).join('')}</select></label>
- ${started?`<p class="mut" style="align-self:end;padding-bottom:10px">Start war am ${dm(ymd(x.start))}</p>`:`<label id="sp-sl">Startwoche<select id="sp-s">${O.map(o=>`<option value="${o[0]}" ${o[0]===sel?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`}</div>
+ const lo=first&&!x&&first<t?first:t,R=S.filter(y=>y!==x),end=R.length?R.at(-1).end:t,O=[];
+ for(let k=0,m=Math.max(16,wkDiff(end,lo)+8);k<=m;k++){const d=addW(lo,k),n=wkDiff(d,t),af=R.find(y=>+y.end===+d),oc=R.find(y=>y.start<=d&&d<y.end);
+  O.push([ymd(d),(af&&!oc?'Direkt nach '+af.b.name:n===0?'Diese Woche':n===1?'Nächste Woche':n<0?'Vor '+-n+(n===-1?' Woche':' Wochen'):'In '+n+' Wochen')+', '+dm(ymd(d))+(oc?' (belegt: '+oc.b.name+')':''),!oc&&d>=t])}
+ const sel=x?ymd(x.start):first&&!x&&first<t?O[0][0]:(O.find(o=>o[2])||O[0])[0];
+ return`<div style="display:grid;gap:14px"><label>Dauer<select id="sp-w">${started?'':`<option value="0" ${W?'':'selected'}>Ohne feste Dauer</option>`}${Array.from({length:16},(_,k)=>k+1).filter(k=>k>=min).map(k=>`<option value="${k}" ${k===W?'selected':''}>${k} ${k===1?'Woche':'Wochen'}</option>`).join('')}</select></label>
+ ${started?`<p class="mut" >Start war am ${dm(ymd(x.start))}</p>`:`<label id="sp-sl">Startwoche<select id="sp-s">${O.map(o=>`<option value="${o[0]}" ${o[0]===sel?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`}</div>
  <label class="c" id="sp-dl"><input type="checkbox" id="sp-d" ${b?.del?'checked':''}>Danach eine Deload-Woche</label>`}
 const durSync=()=>{const s=()=>{const o=$('sp-w').value==='0';$('sp-dl').hidden=o;if($('sp-sl'))$('sp-sl').hidden=o};$('sp-w').onchange=s;s()};
 const durRead=()=>{const w=+$('sp-w').value;return w?{weeks:w,del:$('sp-d').checked,...($('sp-s')?{start:$('sp-s').value}:{})}:{weeks:0,del:false,start:''}};
@@ -340,9 +342,9 @@ function blockEdit(id){const b=bl().find(x=>x.id===id),x=slot(id),a=act(),t=mon0
  ${past?`<p>Dieser Block ist geschafft: ${span(x)}.</p>`:durHtml(id)}
  <div class="row"><button class="p g">Speichern</button><button type="button" id="be-back">Zurück</button></div>
  <div class="row"><button type="button" id="be-plan">Plan bearbeiten</button>${id===a?'':'<button type="button" id="be-use">Jetzt aktivieren</button>'}${fi>0?'<button type="button" id="be-up">Früher einplanen</button>':''}${fi>=0&&fi<F.length-1?'<button type="button" id="be-dn">Später einplanen</button>':''}</div>
- ${bl().length>1||inBlock(id).length?'<button type="button" class="t" id="be-del">Block löschen</button>':''}`,async()=>{const p=past?{}:durRead();
-  if(x&&p.weeks===0&&!await unchain(id))return;
-  if(!await setBlock(id,{name:$('bl-name').value.trim()||b.name,...p})||!await pin())return;renew();show(view,true);blockSheet()});
+ ${bl().length>1||inBlock(id).length?'<button type="button" class="t" id="be-del">Block löschen</button>':''}`,async()=>{const p=past?{}:durRead(),name=$('bl-name').value.trim()||b.name;
+  if(p.weeks){const F=await fit(id,name,p);if(!F||!await commit(id,{name},F))return}
+  else{if(x&&p.weeks===0&&!await unchain(id))return;if(!await setBlock(id,{name,...p})||!await pin())return}renew();show(view,true);blockSheet()});
  if(!past)durSync();$('be-back').onclick=blockSheet;$('be-plan').onclick=()=>planBlock(id);
  if($('be-use'))$('be-use').onclick=async()=>{if(!await settle()||!await useBlock(id))return;renew();$('dlg').close();show('train')};
  const mv=async d=>{const G=F.map(y=>y.b),P=G.map(y=>y.pos),s0=ymd(F[0].start);[G[fi],G[fi+d]]=[G[fi+d],G[fi]];for(let i=0;i<G.length;i++)if(!await setBlock(G[i].id,{pos:P[i],start:i?'':s0}))return;renew();blockSheet()};
@@ -352,17 +354,42 @@ function blockEdit(id){const b=bl().find(x=>x.id===id),x=slot(id),a=act(),t=mon0
   for(const d of D){delete drafts[d.id];await put('days/'+d.id,null)}keep();await put('blocks/'+id,null);blocks=blocks.filter(y=>y.id!==id);allDays=allDays.filter(d=>!D.includes(d));if(vw===id)vw=null;setDays();if(!days.some(d=>d.id===cur))cur=days[0]?.id||null;edit=false;renew();show('train');
   toast('Block gelöscht. Deine Trainings bleiben erhalten.','Rückgängig',async()=>{await setBlock(id,old);if(nx)await setBlock(nx.b.id,nold);for(const d of D)await put('days/'+d.id,dayData(d));await saveCfg({deload:dl,...(was?{block:id}:{})});setTimeout(()=>{renew();fresh()},50)})}}
 
+/* Rückfrage über dem offenen Dialog, liefert die gewählte Option oder null */
+const ask=(t,p,O)=>new Promise(res=>{const D=$('ask');let r=null;D.innerHTML=`<form><h2>${esc(t)}</h2><p>${esc(p)}</p><div style="display:grid;gap:8px">${O.map((o,i)=>`<button type="button" ${i?'':'class="p"'} data-o="${i}">${esc(o[1])}</button>`).join('')}<button type="button" class="t" data-o="x">Abbrechen</button></div></form>`;
+ D.firstChild.onsubmit=e=>e.preventDefault();D.onclose=()=>res(r);D.onclick=e=>{const b=e.target.closest('[data-o]');if(b){r=O[b.dataset.o]?.[0]??null;D.close()}};D.showModal()});
+const wks=n=>n+(n===1?' Woche':' Wochen');
+/* Prüft Überschneidungen und fragt nach. Ergebnis: Block-Daten, gekürzte Blöcke und die neue Reihenfolge */
+async function fit(id,name,d){if(!d.weeks)return{d,cut:[],s:null};const t=mon0(),x=slot(id);d={...d};let s=d.start?monday(d.start):x?x.start:t,cut=[];
+ let O=sched().filter(y=>y.b.id!==id).map(y=>({...y}));
+ for(;;){const len=d.weeks+(d.del?1:0),e=addW(s,len),dt=z=>dm(ymd(z));
+  const A=O.find(y=>y.end>s&&(y.start<s||(+y.start===+s&&y.start<=t&&y.b.id===act())));
+  if(A){const k=wkDiff(s,A.start),can=k>=1&&s>t,r=await ask('Überschneidung',`„${A.b.name}“ läuft vom ${span(A)}. „${name}“ soll aber schon am ${dt(s)} starten`,[['after',`„${name}“ erst danach starten, ab ${dt(A.end)}`],...(can?[['cut',`„${A.b.name}“ auf ${wks(k)} kürzen${A.b.del?', ohne Deload':''}`]]:[])]);
+   if(!r)return null;if(r==='after')s=A.end;else{cut.push([A.b.id,{weeks:k,del:false}]);A.end=s;A.b={...A.b,weeks:k,del:false}}continue}
+  const B=O.find(y=>y.start>=s&&y.start<e);
+  if(B){const f=wkDiff(B.start,s),nw=d.del&&f>1?f-1:f,nd=d.del&&f>1,mn=x&&x.start<=t?wkDiff(t,x.start)+1:1,can=f>=1&&nw>=mn,more=O.some(y=>y.start>B.start);
+   const r=await ask('Überschneidung',`„${name}“ geht vom ${dt(s)} bis ${dt(new Date(e.getFullYear(),e.getMonth(),e.getDate()-1))} und trifft auf „${B.b.name}“, geplant ab ${dt(B.start)}`,[['push',`„${B.b.name}“ auf ${dt(e)} verschieben${more?', spätere Blöcke rücken nach':''}`],...(can?[['short',`„${name}“ auf ${wks(nw)}${nd?' und Deload':''} kürzen`]]:[])]);
+   if(!r)return null;if(r==='short'){d.weeks=nw;d.del=nd;continue}}
+  const p=O.filter(y=>y.start<s).at(-1);d.start=p&&+p.end===+s?'':ymd(s);
+  return{d,cut,s,ord:[...O.map(y=>[y.b.id,+y.start,1]),[id,+s,0]].sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(y=>y[0])}}}
+/* Ergebnis von fit speichern. Verschiebt man einen Block, bleibt der bisherige Nachfolger, wo er war. */
+async function commit(id,p,F){const S=sched(),i=S.findIndex(y=>y.b.id===id),n=i>=0?S[i+1]:null;
+ if(n&&F.s&&+F.s!==+S[i].start&&!n.b.start&&!await setBlock(n.b.id,{start:ymd(n.start)}))return false;
+ for(const[k,v]of F.cut)if(!await setBlock(k,v))return false;
+ if(!await setBlock(id,{pos:max(bl().map(b=>b.pos))+1,...(bl().find(b=>b.id===id)?{pos:bl().find(b=>b.id===id).pos}:{}),...p,...F.d}))return false;
+ if(F.ord){const L=[...bl().filter(b=>!F.ord.includes(b.id)).map(b=>b.id),...F.ord];for(let k=0;k<L.length;k++)if(bl().find(b=>b.id===L[k]).pos!==k+1&&!await setBlock(L[k],{pos:k+1}))return false}
+ return pin()}
+
 let pend=null;
 async function placeBlock(id,copyEdit){if(!await pin())return false;const x=slot(id);
  if(x&&x.start>mon0()){vw=id;setDays();cur=days[0]?.id||null;edit=copyEdit}else{if(!await useBlock(id))return false;edit=copyEdit}renew();return true}
 async function firstBlock(){return blocks.length?true:setBlock('b1',{name:'Block 1',pos:1})}
-function newBlock(){const B=bl(),a=act(),dn=nextName();form(`<h2>Nächster Block</h2><label>Name<input id="nb-name" value="${dn}"></label>${durHtml(null)}
+function newBlock(){const B=bl(),a=act(),dn=nextName();form(`<h2>Neuer Block</h2><label>Name<input id="nb-name" value="${dn}"></label>${durHtml(null)}
  <label>Plan<select id="nb-plan"><option value="">Neu anlegen</option><option value="copy">Jetzigen Plan kopieren und anpassen</option><option value="file">Aus Datei laden</option></select></label>
  <p class="mut">Alte Blöcke bleiben gespeichert. Übungen, die du wieder verwendest, behalten ihren Verlauf.</p>
  <div class="row"><button class="p g" id="nb-ok">Block anlegen</button><button type="button" id="nb-back">Zurück</button></div>`,async()=>{const how=$('nb-plan').value,name=$('nb-name').value.trim()||dn,d=durRead();
   if(how==='file'){pend={...d,name:name===dn?'':name};$('dlg').close();$('planf').click();return}
-  const id=uid(),src=how==='copy'?inBlock(a):[];$('nb-ok').disabled=true;
-  if(!await firstBlock()||!await setBlock(id,{name,pos:max(B.map(b=>b.pos))+1,...d}))return;
+  const id=uid(),src=how==='copy'?inBlock(a):[],F=await fit(id,name,d);if(!F)return;$('nb-ok').disabled=true;
+  if(!await firstBlock()||!await commit(id,{name},F))return;
   for(const s of src){const x={...s,id:uid(),block:id,ex:[...s.ex]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
   if(!await placeBlock(id,how==='copy'))return;$('dlg').close();show('train')});
  durSync();$('nb-back').onclick=blockSheet}
@@ -623,8 +650,9 @@ async function loadPlan(file){
   const n=exData({name:str(x.name,80)||'Übung',load:x.load,unit:x.unit==='sec'?'sec':'reps',side:x.side,ss:x.ss,pct:Math.min(100,Math.max(1,+x.pct||100)),sets:Math.min(12,Math.max(1,Math.round(+x.sets)||3)),target:str(x.target,60),formula:x.formula,cat:x.cat}),k=o||CAT[i]?uid():i;
   if(!await put('ex/'+k,n))return;exs[k]={...n,id:k};map[i]=k}
  const name=O?.name||str(P.name,60)||'Geladener Plan',f1=!days.length&&(!O||bl().length===1),B=bl(),id=f1?shown():uid();
+ const F=O?await fit(id,name,{weeks:O.weeks,del:O.del,start:O.start}):null;if(O&&!F)return;
  if(!f1&&!await firstBlock())return;
- if(!await setBlock(id,f1?{name:blocks.length>1?B.find(b=>b.id===id).name:name,...(O?{weeks:O.weeks,del:O.del,start:O.start}:{})}:{name,pos:max(B.map(b=>b.pos))+1,...(O?{weeks:O.weeks,del:O.del,start:O.start}:{})}))return;
+ const nm=f1&&blocks.length>1?B.find(b=>b.id===id).name:name;if(!await(F?commit(id,{name:nm},F):setBlock(id,{name:nm,...(f1?{}:{pos:max(B.map(b=>b.pos))+1})})))return;
  let pos=0;for(const d of P.days){const x={id:uid(),block:id,name:str(d?.name,60)||'Tag',short:str(d?.short,20),pos:++pos,ex:[...new Set((Array.isArray(d?.ex)?d.ex:[]).map(i=>map[i]).filter(Boolean))]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
  if(f1?(await pin(),setDays(),cur=days[0]?.id||null,edit=!!vw,renew(),true):await placeBlock(id,false)){if(vw)edit=true;show('train');toast('Plan „'+bl().find(b=>b.id===id).name+'“ geladen.')}}
 $('planf').onchange=e=>{const f=e.target.files[0];if(f)loadPlan(f);e.target.value=''};
