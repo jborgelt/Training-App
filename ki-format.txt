@@ -14,7 +14,7 @@ Frag mich zuerst kurz nach, falls dir wichtige Angaben fehlen (Leistungsstand, V
  "days": [
   {"name": "Name des Tages", "ex": [
    {"id": "oap-singles", "sets": 4, "target": "1–2 Wdh. je Arm", "weeks": ["4x 2 Wdh., 8 kg Hilfe", "5x 2 Wdh., 7 kg Hilfe"]},
-   {"id": "dips", "sets": 3, "target": "6–8 Wdh., 2 in Reserve"}
+   {"id": "dips", "sets": 3, "target": "6–8 Wdh., 2 in Reserve", "rest": 150}
   ]}
  ],
  "ex": {"neue-uebung": {"name": "Neue Übung", "load": "plus", "unit": "reps", "side": false, "cat": "pull"}}
@@ -26,6 +26,7 @@ Regeln:
 - load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht.
 - unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other.
 - sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen.
+- rest: geplante Pause nach jedem Satz in Sekunden, z. B. 180.
 - weeks beim Plan: 1 bis 16. deload: true nur, wenn danach eine zusätzliche Deload-Woche folgen soll.
 - weeks bei einer Übung ist optional: genau ein Text pro Woche, höchstens 90 Zeichen, immer in der Form "Sätze x Wiederholungen, Gewicht", z. B. "5x 3 Wdh., 20 kg", "3x 8 s, 4 kg Hilfe" oder "3x 1 Wdh. ohne Hilfe". Keine Spannen beim Gewicht, die App liest daraus Sätze, Wiederholungen und kg.
 - Nenne nur Gewichte, wenn du meine Werte kennst.
