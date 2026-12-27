@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Trainingstracker</title>
-<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Deload-Wochen, wählt aus einem Katalog mit Gym- und Calisthenics-Übungen und speichert Trainingspläne und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
+<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Blöcke mit Dauer und Deload-Wochen als Saison (Mikro-, Meso- und Makrozyklus), wählt aus einem Katalog mit Gym- und Calisthenics-Übungen und speichert Trainingspläne und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest?2"><link rel="apple-touch-icon" href="icon2-180.png"><link rel="icon" href="icon2-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Training"><meta name="theme-color" content="#c92a1c">
@@ -70,6 +70,9 @@ section{padding-top:20px}
 .cx .hd{display:flex;gap:10px;align-items:baseline;justify-content:space-between}.cx h3{font-size:20px;flex:1}.cx .hd span{flex:none;font-size:15px;text-align:end}
 .wk{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;padding-top:5px;font-size:15px;color:var(--mut)}.wk.now{color:var(--ink);font-weight:600}
 .cx button{min-height:40px;font-size:15px;padding-block:4px;padding-inline:0}
+.se{display:block;width:100%;text-align:start;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0;font-weight:500}.se .hd{display:flex;justify-content:space-between;gap:10px;font-weight:600}.se .hd b{color:var(--acc);flex:none}
+.wks{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}.wks i{width:20px;height:20px;border-radius:4px;border:2px solid var(--red)}.wks i.p{background:var(--red)}.wks i.dl{border:2px dashed var(--mut)}.wks i.dl.p{background:var(--mut)}.wks i.n{outline:3px solid var(--ink);outline-offset:1px}
+.bn{background:var(--soft);border-radius:10px;padding:14px;margin-bottom:16px}
 .t1{display:flex;border-bottom:1px solid var(--line);margin-top:10px}.t1 button{flex:1;background:none;border-radius:0;color:var(--mut)}.t1 button[aria-pressed=true]{color:var(--acc);box-shadow:inset 0 -3px var(--acc)}.t2{margin:10px 0 4px!important}.t2 button{padding-inline:12px;flex:1 1 auto}.pick b{color:var(--acc);font-weight:600;font-size:15px}
 .pick{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 0;text-align:start;font-weight:500}.pick b{flex:none;text-align:end}
 .pick[aria-pressed=true]{color:var(--acc)}#sub{display:flex;border-bottom:1px solid var(--line);margin-top:8px}#sub button{flex:1;background:none;border-radius:0;color:var(--mut)}#sub button[aria-pressed=true]{color:var(--acc);box-shadow:inset 0 -3px var(--acc)}
@@ -114,7 +117,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 04:03';
+window.APPV='27.12.2026 04:13';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -264,11 +267,26 @@ const lastBw=()=>{for(let i=sess.length;i--;)if(sess[i].bw)return sess[i].bw;ret
 /* ---- Blöcke und Deload ---- */
 /* Tage ohne Block gehören zu b1. Übungen und Verlauf gelten über alle Blöcke. */
 const dayOf=id=>allDays.find(d=>d.id===id),bl=()=>blocks.length?blocks:[{id:'b1',name:'Block 1',pos:1}],act=()=>bl().some(b=>b.id===cfg.block)?cfg.block:bl()[0].id;
-const inBlock=b=>allDays.filter(d=>(d.block||'b1')===b).sort((x,y)=>x.pos-y.pos),setDays=()=>{days=inBlock(act())};
+const inBlock=b=>allDays.filter(d=>(d.block||'b1')===b).sort((x,y)=>x.pos-y.pos),setDays=()=>{days=inBlock(shown())};
 const blockOf=s=>s.block||dayOf(s.day)?.block||'b1';
 const blockWeek=b=>{const f=sess.find(s=>blockOf(s)===b);return f?Math.max(1,Math.round((monday(today())-monday(f.date))/6048e5)+1):null};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const isDel=s=>(cfg.deload||[]).includes(ymd(monday(s))),norm=h=>!isDel(h.s.date),dk=()=>cfg.delKg||90,ds=()=>cfg.delSets||50;
+/* Saisonplan: Blöcke mit Dauer folgen nach pos aufeinander. start ist die früheste Startwoche, danach rückt alles automatisch nach. */
+const addW=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+7*n),mon0=()=>monday(today()),wkDiff=(a,b)=>Math.round((a-b)/6048e5);
+let sc={};
+const sched=()=>{if(sc.k===blocks)return sc.v;let c=null;const v=[...blocks].filter(b=>b.weeks>0).sort((x,y)=>x.pos-y.pos).map(b=>{const w=b.start?monday(b.start):null,start=c&&w?new Date(Math.max(c,w)):c||w||mon0();c=addW(start,b.weeks+(b.del?1:0));return{b,start,end:c}});
+ sc={k:blocks,v,d:new Set(v.filter(x=>x.b.del).map(x=>ymd(addW(x.end,-1))))};return v};
+const autoDel=k=>{sched();return sc.d.has(k)},slot=id=>sched().find(x=>x.b.id===id);
+const bData=b=>({name:b.name,pos:b.pos,weeks:b.weeks||0,del:!!b.del,start:b.start||''});
+const setBlock=async(id,p)=>{const n={...(bl().find(b=>b.id===id)||{}),...p};if(!await put('blocks/'+id,bData(n)))return false;blocks=[...blocks.filter(b=>b.id!==id),{id,...bData(n)}].sort((x,y)=>x.pos-y.pos);return true};
+/* Block aus der Kette nehmen, ohne dass sich Folgeblöcke oder vergangene Deloads verschieben */
+async function unchain(id){const S=sched(),i=S.findIndex(x=>x.b.id===id);if(i<0)return true;const x=S[i],n=S[i+1],t=mon0();
+ if(x.b.del&&addW(x.end,-1)<=t&&!await saveCfg({deload:[...(cfg.deload||[]),ymd(addW(x.end,-1))]}))return false;
+ return!n||setBlock(n.b.id,{start:ymd(x.start<=t?n.start:x.start)})}
+let vw=null;const shown=()=>vw&&bl().some(b=>b.id===vw)?vw:act();
+const blkLabel=id=>{const b=bl().find(x=>x.id===id),x=slot(id),t=mon0();if(!x){const w=blockWeek(id);return(b?.name||'Block')+(w?', Woche '+w:'')}
+ if(x.start>t)return b.name+', ab '+dm(ymd(x.start));const w=wkDiff(t,x.start)+1;return b.name+(w<=b.weeks?', Woche '+w+' von '+b.weeks:x.end>t?', Deload':', geschafft')};
+const isDel=s=>{const k=ymd(monday(s));return(cfg.deload||[]).includes(k)||autoDel(k)},norm=h=>!isDel(h.s.date),dk=()=>cfg.delKg||90,ds=()=>cfg.delSets||50;
 const saveCfg=p=>{cfg={...cfg,...p};return put('config/main',cfg)};
 /* Deload-Last: Prozent der Gesamtlast, bei Calisthenics also samt Körpergewicht */
 const lighter=(e,bw,kg)=>{const v=num(kg);if(v==null||e.load==='none')return kg;const q=dk()/100,b=base(e,bw),r=(x,s)=>inp(Math.round(Math.max(0,x)/s)*s);
@@ -280,33 +298,76 @@ function form(html,ok){const D=$('dlg');D.innerHTML=`<form>${html}</form>`;const
 function deloadSheet(){const m=monday(today()),W=Array.from({length:8},(_,i)=>{const a=new Date(m);a.setDate(a.getDate()+7*i);const z=new Date(a);z.setDate(z.getDate()+6);return{k:ymd(a),t:(i===0?'Diese Woche':i===1?'Nächste Woche':'In '+i+' Wochen')+', '+dm(ymd(a))+' bis '+dm(ymd(z))}});
  form(`<h2>Deload</h2><p>In einer Deload-Woche schlägt der Tracker weniger vor. Sie zählt nicht im Vergleich und nicht in der 1RM-Kurve.</p>
  <div class="two"><label>Last (%)<input id="dl-kg" inputmode="numeric" value="${dk()}"></label><label>Sätze (%)<input id="dl-s" inputmode="numeric" value="${ds()}"></label></div>
- <div>${W.map((w,i)=>`<label class="c"><input type="checkbox" id="dl-${i}" value="${w.k}" ${(cfg.deload||[]).includes(w.k)?'checked':''}>${w.t}</label>`).join('')}</div>
+ <div>${W.map((w,i)=>`<label class="c"><input type="checkbox" id="dl-${i}" value="${w.k}" ${autoDel(w.k)?'checked disabled':(cfg.deload||[]).includes(w.k)?'checked':''}><span>${w.t}${autoDel(w.k)?'<br><span class="mut" style="font-weight:400">Aus dem Saisonplan</span>':''}</span></label>`).join('')}</div>
  <div class="row"><button class="p g">Speichern</button><button type="button" data-x>Abbrechen</button></div>`,async()=>{const pc=(i,d)=>Math.min(100,Math.max(10,Math.round(num($(i).value)||d))),old=cfg;
-  const ok=await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50),deload:[...(cfg.deload||[]).filter(k=>!W.some(w=>w.k===k)),...W.filter((w,i)=>$('dl-'+i).checked).map(w=>w.k)]});
+  const ok=await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50),deload:[...(cfg.deload||[]).filter(k=>!W.some(w=>w.k===k)),...W.filter((w,i)=>$('dl-'+i).checked&&!$('dl-'+i).disabled).map(w=>w.k)]});
   if(!ok){cfg=old;return}renew();$('dlg').close();show('train')})}
-async function useBlock(id){if(!await saveCfg({block:id}))return false;setDays();cur=days[0]?.id||null;vb=pd=null;edit=false;ls.set('cur',cur);return true}
-function blockSheet(){const B=bl(),a=act(),f=form(`<h2>Trainingsblöcke</h2><div>${B.map(b=>`<button type="button" class="pick" data-use="${esc(b.id)}" aria-pressed="${b.id===a}"><span>${esc(b.name)}</span><b>${b.id===a?'Aktiv':inBlock(b.id).length+' Tage'}</b></button>`).join('')}</div>
- <label>Name des aktiven Blocks<input id="bl-name" value="${esc(B.find(b=>b.id===a).name)}"></label>
- <div class="row"><button class="p g">Speichern</button><button type="button" data-x>Schließen</button></div>
- <div class="row"><button type="button" id="bl-new">Neuer Block</button><button type="button" id="bl-share">Plan teilen</button>${B.length>1?'<button type="button" class="t" id="bl-del">Aktiven Block löschen</button>':''}</div>`,async()=>{const b=B.find(b=>b.id===a);if(await put('blocks/'+a,{name:$('bl-name').value.trim()||b.name,pos:b.pos})){$('dlg').close();setTimeout(fresh,50)}});
- for(const b of f.querySelectorAll('[data-use]'))b.onclick=async()=>{if(b.dataset.use!==a){if(running()){$('dlg').close();toast('Beende zuerst das laufende Training.');return}if(!await useBlock(b.dataset.use))return}$('dlg').close();show('train')};
- $('bl-share').onclick=()=>savePlan(true);
- $('bl-new').onclick=()=>{if(running()){$('dlg').close();toast('Beende zuerst das laufende Training.');return}newBlock()};
- if(B.length>1)$('bl-del').onclick=async()=>{$('dlg').close();if(running()){toast('Beende zuerst das laufende Training.');return}
-  const b=B.find(x=>x.id===a),D=inBlock(a),next=B.filter(x=>x.id!==a).at(-1).id;if(!await useBlock(next))return;
-  for(const d of D){delete drafts[d.id];await put('days/'+d.id,null)}keep();await put('blocks/'+a,null);show('train');
-  toast('Block gelöscht. Deine Trainings bleiben erhalten.','Rückgängig',async()=>{await put('blocks/'+a,{name:b.name,pos:b.pos});for(const d of D)await put('days/'+d.id,dayData(d))})}}
-function newBlock(){const B=bl(),a=act();form(`<h2>Neuer Block</h2><label>Name<input id="nb-name" value="Block ${B.length+1}"></label>
- <label>Plan<select id="nb-plan"><option value="">Leer anfangen</option><option value="copy">Jetzigen Plan kopieren und anpassen</option></select></label>
- <p class="mut">Der alte Block bleibt gespeichert. Übungen, die du wieder verwendest, behalten ihren Verlauf.</p>
- <button type="button" id="nb-load">Stattdessen Plan aus Datei laden</button>
- <div class="row"><button class="p g">Block anlegen</button><button type="button" data-x>Abbrechen</button></div>`,async()=>{const id=uid(),copy=$('nb-plan').value,name=$('nb-name').value.trim()||'Block '+(B.length+1),src=copy?inBlock(a):[];
-  if(!blocks.length&&!await put('blocks/b1',{name:'Block 1',pos:1}))return;
-  const nb={name,pos:max(B.map(b=>b.pos))+1};if(!await put('blocks/'+id,nb))return;
-  if(!blocks.length)blocks=[{id:'b1',name:'Block 1',pos:1}];if(!blocks.some(b=>b.id===id))blocks=[...blocks,{id,...nb}];
-  for(const d of src){const x={...d,id:uid(),block:id,ex:[...d.ex]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
-  if(!await useBlock(id))return;$('dlg').close();edit=!!copy;show('train')});
- $('nb-load').onclick=()=>{$('dlg').close();$('planf').click()}}
+async function useBlock(id){if(!await saveCfg({block:id,skip:''}))return false;vw=null;setDays();cur=days[0]?.id||null;vb=pd=null;edit=false;ls.set('cur',cur);return true}
+const busyRun=()=>{if(!running())return false;$('dlg').close();toast('Beende zuerst das laufende Training.');return true};
+/* Plan eines Blocks bearbeiten, ohne ihn zu aktivieren */
+function planBlock(id){vw=id===act()?null:id;setDays();cur=days[0]?.id||null;edit=true;$('dlg').close();show('train')}
+const span=x=>dm(ymd(x.start))+' bis '+dm(ymd(new Date(x.end.getFullYear(),x.end.getMonth(),x.end.getDate()-1)),1);
+function blockSheet(){const a=act(),S=sched(),t=mon0(),last=S.at(-1),fut=S.length&&last.end>t;
+ const f=form(`<h2>Saisonplan</h2>${fut?`<p class="mut">Geplant bis ${span(last).split(' bis ')[1]}, noch ${wkDiff(last.end,t)} ${wkDiff(last.end,t)===1?'Woche':'Wochen'}</p>`:'<p class="mut">Gib einem Block eine Dauer, dann siehst du hier die Wochen und die App erinnert dich an den Wechsel.</p>'}
+ <div>${bl().map(b=>{const x=slot(b.id),n=x?wkDiff(t,x.start):0;return`<button type="button" class="se" data-b="${esc(b.id)}"><span class="hd"><span>${esc(b.name)}</span><b>${b.id===a?'Aktiv':'Ändern'}</b></span><span class="mut" style="display:block">${x?span(x)+', '+b.weeks+(b.weeks===1?' Woche':' Wochen')+(b.del?' und Deload':''):'Ohne feste Dauer'}, ${inBlock(b.id).length} Tage im Plan</span>${x?`<span class="wks" aria-hidden="true">${Array.from({length:b.weeks+(b.del?1:0)},(_,i)=>`<i class="${i>=b.weeks?'dl ':''}${i<n?'p ':''}${i===n?'n':''}"></i>`).join('')}</span>`:''}</button>`}).join('')}</div>
+ ${S.length?'<p class="mut">Gefüllt ist geschafft, umrandet ist diese Woche, gestrichelt ist Deload.</p>':''}
+ <div class="row"><button type="button" class="p g" id="bl-new">Nächsten Block planen</button><button type="button" data-x>Schließen</button></div><button type="button" id="bl-share">Aktiven Plan teilen</button>`,()=>{});
+ for(const b of f.querySelectorAll('[data-b]'))b.onclick=()=>blockEdit(b.dataset.b);
+ $('bl-share').onclick=()=>savePlan(true);$('bl-new').onclick=()=>{if(!busyRun())newBlock()}}
+
+/* Felder für Dauer, Deload und Startwoche */
+function durHtml(id){const b=id&&bl().find(x=>x.id===id),x=id&&slot(id),t=mon0(),S=sched(),i=x?S.indexOf(x):-1,prev=x?S[i-1]:S.at(-1),c=prev?prev.end:null,started=x&&x.start<=t;
+ const min=started?Math.min(b.weeks,Math.max(1,wkDiff(t,x.start)+1)):1,W=b?b.weeks||0:5;
+ const fs=id&&sess.find(s=>blockOf(s)===id),first=fs&&wkDiff(t,monday(fs.date))<=12?monday(fs.date):null;
+ let lo=first&&!x&&first<t?first:t;if(c&&c>lo)lo=c;const O=[];if(c&&c>=t)O.push(['','Direkt nach '+prev.b.name+', '+dm(ymd(c))]);
+ for(let k=c&&c>=t?1:0;k<=16;k++){const d=addW(lo,k),n=wkDiff(d,t);O.push([ymd(d),(n===0?'Diese Woche':n===1?'Nächste Woche':n<0?'Vor '+-n+(n===-1?' Woche':' Wochen'):'In '+n+' Wochen')+', '+dm(ymd(d))])}
+ const sel=x&&O.some(o=>o[0]===(b.start||''))?b.start||'':x&&O.some(o=>o[0]===ymd(x.start))?ymd(x.start):O[0][0];
+ return`<div class="two"><label>Dauer<select id="sp-w">${started?'':`<option value="0" ${W?'':'selected'}>Ohne feste Dauer</option>`}${Array.from({length:16},(_,k)=>k+1).filter(k=>k>=min).map(k=>`<option value="${k}" ${k===W?'selected':''}>${k} ${k===1?'Woche':'Wochen'}</option>`).join('')}</select></label>
+ ${started?`<p class="mut" style="align-self:end;padding-bottom:10px">Start war am ${dm(ymd(x.start))}</p>`:`<label id="sp-sl">Startwoche<select id="sp-s">${O.map(o=>`<option value="${o[0]}" ${o[0]===sel?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label>`}</div>
+ <label class="c" id="sp-dl"><input type="checkbox" id="sp-d" ${b?.del?'checked':''}>Danach eine Deload-Woche</label>`}
+const durSync=()=>{const s=()=>{const o=$('sp-w').value==='0';$('sp-dl').hidden=o;if($('sp-sl'))$('sp-sl').hidden=o};$('sp-w').onchange=s;s()};
+const durRead=()=>{const w=+$('sp-w').value;return w?{weeks:w,del:$('sp-d').checked,...($('sp-s')?{start:$('sp-s').value}:{})}:{weeks:0,del:false,start:''}};
+/* Der erste Block der Kette braucht immer eine feste Startwoche */
+async function pin(){const x=sched()[0];return!x||x.b.start?true:setBlock(x.b.id,{start:ymd(x.start)})}
+
+function blockEdit(id){const b=bl().find(x=>x.id===id),x=slot(id),a=act(),t=mon0(),past=x&&x.end<=t,F=sched().filter(y=>y.start>t),fi=x?F.indexOf(x):-1;
+ form(`<h2>${esc(b.name)}</h2><label>Name<input id="bl-name" value="${esc(b.name)}"></label>
+ ${past?`<p>Dieser Block ist geschafft: ${span(x)}.</p>`:durHtml(id)}
+ <div class="row"><button class="p g">Speichern</button><button type="button" id="be-back">Zurück</button></div>
+ <div class="row"><button type="button" id="be-plan">Plan bearbeiten</button>${id===a?'':'<button type="button" id="be-use">Jetzt aktivieren</button>'}${fi>0?'<button type="button" id="be-up">Früher einplanen</button>':''}${fi>=0&&fi<F.length-1?'<button type="button" id="be-dn">Später einplanen</button>':''}</div>
+ ${bl().length>1?'<button type="button" class="t" id="be-del">Block löschen</button>':''}`,async()=>{const p=past?{}:durRead();
+  if(x&&p.weeks===0&&!await unchain(id))return;
+  if(!await setBlock(id,{name:$('bl-name').value.trim()||b.name,...p})||!await pin())return;renew();show(view,true);blockSheet()});
+ if(!past)durSync();$('be-back').onclick=blockSheet;$('be-plan').onclick=()=>{if(!busyRun())planBlock(id)};
+ if($('be-use'))$('be-use').onclick=async()=>{if(busyRun()||!await useBlock(id))return;renew();$('dlg').close();show('train')};
+ const mv=async d=>{const G=F.map(y=>y.b),P=G.map(y=>y.pos),s0=ymd(F[0].start);[G[fi],G[fi+d]]=[G[fi+d],G[fi]];for(let i=0;i<G.length;i++)if(!await setBlock(G[i].id,{pos:P[i],start:i?'':s0}))return;renew();blockSheet()};
+ if($('be-up'))$('be-up').onclick=()=>mv(-1);if($('be-dn'))$('be-dn').onclick=()=>mv(1);
+ if($('be-del'))$('be-del').onclick=async()=>{if(busyRun())return;$('dlg').close();const D=inBlock(id),old=bData(b),nx=x&&sched()[sched().indexOf(x)+1],nold=nx&&bData(nx.b),was=id===a,dl=cfg.deload||[];
+  if(was&&!await useBlock((bl().filter(y=>y.id!==id&&!(slot(y.id)?.start>t)).at(-1)||bl().find(y=>y.id!==id)).id))return;if(!await unchain(id))return;
+  for(const d of D){delete drafts[d.id];await put('days/'+d.id,null)}keep();await put('blocks/'+id,null);blocks=blocks.filter(y=>y.id!==id);allDays=allDays.filter(d=>!D.includes(d));if(vw===id)vw=null;setDays();renew();show('train');
+  toast('Block gelöscht. Deine Trainings bleiben erhalten.','Rückgängig',async()=>{await setBlock(id,old);if(nx)await setBlock(nx.b.id,nold);for(const d of D)await put('days/'+d.id,dayData(d));await saveCfg({deload:dl,...(was?{block:id}:{})});setTimeout(()=>{renew();fresh()},50)})}}
+
+let pend=null;
+async function placeBlock(id,copyEdit){if(!await pin())return false;const x=slot(id);
+ if(x&&x.start>mon0()){vw=id;setDays();cur=days[0]?.id||null;edit=copyEdit}else{if(!await useBlock(id))return false;edit=copyEdit}renew();return true}
+async function firstBlock(){return blocks.length?true:setBlock('b1',{name:'Block 1',pos:1})}
+function newBlock(){const B=bl(),a=act();form(`<h2>Nächster Block</h2><label>Name<input id="nb-name" value="Block ${B.length+1}"></label>${durHtml(null)}
+ <label>Plan<select id="nb-plan"><option value="">Neu anlegen</option><option value="copy">Jetzigen Plan kopieren und anpassen</option><option value="file">Aus Datei laden</option></select></label>
+ <p class="mut">Alte Blöcke bleiben gespeichert. Übungen, die du wieder verwendest, behalten ihren Verlauf.</p>
+ <div class="row"><button class="p g" id="nb-ok">Block anlegen</button><button type="button" id="nb-back">Zurück</button></div>`,async()=>{const how=$('nb-plan').value,name=$('nb-name').value.trim()||'Block '+(B.length+1),d=durRead();
+  if(how==='file'){pend={...d,name:name==='Block '+(B.length+1)?'':name};$('dlg').close();$('planf').click();return}
+  const id=uid(),src=how==='copy'?inBlock(a):[];$('nb-ok').disabled=true;
+  if(!await firstBlock()||!await setBlock(id,{name,pos:max(B.map(b=>b.pos))+1,...d}))return;
+  for(const s of src){const x={...s,id:uid(),block:id,ex:[...s.ex]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
+  if(!await placeBlock(id,how==='copy'))return;$('dlg').close();show('train')});
+ durSync();$('nb-back').onclick=blockSheet}
+
+/* Hinweis im Training: Planung, Blockwechsel oder Ende */
+function due(){const S=sched(),t=mon0(),a=act(),c=S.find(x=>x.start<=t&&t<x.end),x=slot(a);
+ if(vw)return`<div class="bn"><p><b>Du planst „${esc(bl().find(b=>b.id===vw)?.name)}“</b>${slot(vw)?', Start am '+dm(ymd(slot(vw).start)):''}</p><div class="row" style="margin-top:10px"><button data-a="unplan">Zurück zum aktiven Block</button></div></div>`;
+ if(c&&c.b.id!==a&&cfg.skip!==c.b.id){const n=esc(c.b.name),fwd=!x||x.start<c.start;return`<div class="bn"><p><b>${fwd&&x?`„${esc(x.b.name)}“ geschafft`:`Laut Saisonplan ist „${n}“ dran`}</b></p><p>${fwd?`Jetzt „${n}“ starten?`:'Du trainierst gerade einen anderen Block.'}</p><div class="row" style="margin-top:10px"><button class="p" data-a="goblock" data-id="${esc(c.b.id)}">${fwd?'Starten':'Wechseln'}</button>${fwd?`<button data-a="waitblock" data-id="${esc(c.b.id)}">Noch eine Woche</button>`:`<button data-a="skipblock" data-id="${esc(c.b.id)}">So lassen</button>`}</div></div>`}
+ if(!c&&x&&x.end<=t&&!S.some(y=>y.start>t)&&cfg.skip!=='end:'+a)return`<div class="bn"><p><b>„${esc(x.b.name)}“ geschafft</b></p><p>Es ist kein weiterer Block geplant.</p><div class="row" style="margin-top:10px"><button class="p" data-a="nextblock">Nächsten Block planen</button><button data-a="skipblock" data-id="end:${esc(a)}">Später</button></div></div>`;
+ return''}
 $('b-block').onclick=blockSheet;$('b-del').onclick=deloadSheet;
 
 /* ---- Speichern ---- */
@@ -341,7 +402,7 @@ const live=d=>Object.values(d?.sets||{}).some(a=>a.some(x=>x.done));
 
 /* ---- Kopf ---- */
 function head(){const day=dayOf(cur),d=draft();
- const b=bl().find(x=>x.id===(day?day.block||'b1':act())),w=b&&blockWeek(b.id),dl=isDel(d?.date||today());$('b-block').hidden=$('b-del').hidden=!got.days;$('b-block').textContent=(b?.name||'Block')+(w?', Woche '+w:'');$('b-del').textContent=dl?'Deload aktiv':'Deload';$('b-del').setAttribute('aria-pressed',dl);
+ const dl=isDel(d?.date||today());$('b-block').hidden=$('b-del').hidden=!got.days;$('b-block').textContent=blkLabel(day?day.block||'b1':shown());$('b-del').textContent=dl?'Deload aktiv':'Deload';$('b-del').setAttribute('aria-pressed',dl);
  $('days').innerHTML=days.map(x=>`<button data-day="${esc(x.id)}" aria-pressed="${x.id===cur}">${esc(x.short||x.name)}</button>`).join('');
  $('title').textContent=day?day.name:'Trainingstracker';
  const o=d?order(d):[],n=o.flatMap(i=>d.sets[i]||[]),k=n.filter(x=>x.done).length;
@@ -368,15 +429,15 @@ function card(id,d){const e=exs[id]||d.old?.[id];if(!e)return'';const S=d.sets[i
  <div class="row" style="margin-top:8px"><button class="t" data-a="add">Satz dazu</button><button class="t" data-a="less" ${S.length?'':'disabled'}>Satz weg</button><button class="t" data-a="note">Notiz</button></div>
  <input id="n-${esc(id)}" data-note aria-label="Notiz" placeholder="Notiz, z. B. Griff oder Band" value="${esc(d.notes[id])}" ${d.notes[id]?'':'hidden'}></article>`}
 function train(){const v=$('v-train');head();
- if(!cur){v.innerHTML=got.days?'<h2>Erstell deinen Trainingsplan</h2><p style="margin:10px 0 16px">Wähl, wie viele Trainingstage dein Plan hat. Danach suchst du für jeden Tag die Übungen aus.</p><div class="seg" id="nd">'+[1,2,3,4,5,6].map(n=>`<button data-a="ndays" data-n="${n}" aria-pressed="${n===nDays}" aria-label="${n} ${n>1?'Tage':'Tag'}" style="min-width:48px">${n}</button>`).join('')+'</div><div class="row"><button class="p" data-a="mkplan">Plan erstellen</button><button data-a="planload">Plan laden</button></div>':'';return}
+ if(!cur){v.innerHTML=got.days?due()+'<h2>Erstell deinen Trainingsplan</h2><p style="margin:10px 0 16px">Wähl, wie viele Trainingstage dein Plan hat. Danach suchst du für jeden Tag die Übungen aus.</p><div class="seg" id="nd">'+[1,2,3,4,5,6].map(n=>`<button data-a="ndays" data-n="${n}" aria-pressed="${n===nDays}" aria-label="${n} ${n>1?'Tage':'Tag'}" style="min-width:48px">${n}</button>`).join('')+'</div><div class="row"><button class="p" data-a="mkplan">Plan erstellen</button><button data-a="planload">Plan laden</button></div>':'';return}
  if(edit)return editor();
  const d=draft();
- v.innerHTML=`${d.edit?`<p style="margin-bottom:12px"><b>Du änderst das Training vom ${dm(d.date,1)}</b></p>`:''}<div class="top"><label>Körpergewicht (kg)<input id="bw" inputmode="decimal" autocomplete="off" value="${esc(d.bw)}" placeholder="z. B. 75"></label><label>Datum<input id="date" type="date" value="${esc(d.date||today())}"></label></div>
- ${isDel(d.date||today())&&!d.edit?`<p class="up" style="margin-top:12px">Deload-Woche: Vorschläge mit ${dk()} % Last und ${ds()} % der Sätze</p>`:''}
+ v.innerHTML=`${d.edit?'':due()}${d.edit?`<p style="margin-bottom:12px"><b>Du änderst das Training vom ${dm(d.date,1)}</b></p>`:''}<div class="top"><label>Körpergewicht (kg)<input id="bw" inputmode="decimal" autocomplete="off" value="${esc(d.bw)}" placeholder="z. B. 75"></label><label>Datum<input id="date" type="date" value="${esc(d.date||today())}"></label></div>
+ ${isDel(d.date||today())&&!d.edit?`<p class="up" style="margin-top:12px">Deload-Woche: Vorschläge mit ${dk()} % Last und ${ds()} % der Sätze</p>${autoDel(ymd(mon0()))&&slot(act())&&ymd(addW(slot(act()).end,-1))===ymd(mon0())?'<button class="t" data-a="laterdel">Deload um eine Woche verschieben</button>':''}`:''}
  ${order(d).map(i=>card(i,d)).join('')||'<p style="margin:20px 0">Dieser Tag hat noch keine Übungen. Tippe auf „Plan ändern“.</p>'}
  <div class="row" style="padding:20px 0"><button class="p g" data-a="finish">Training beenden</button><button data-a="edit">Plan ändern</button></div>`}
 function editor(){const day=dayOf(cur),L=day.ex.filter(i=>exs[i]);
- $('v-train').innerHTML=`<div class="row" style="margin-bottom:14px"><h2 class="g">Plan ändern</h2><button class="p" data-a="editok">Fertig</button></div>
+ $('v-train').innerHTML=`${due()}<div class="row" style="margin-bottom:14px"><h2 class="g">Plan ändern</h2><button class="p" data-a="editok">Fertig</button></div>
  <label>Name des Tages<input id="dayname" value="${esc(day.name)}"></label>
  <div id="list" style="margin-top:14px">${!L.length?'<p style="padding:8px 0">Noch keine Übungen an diesem Tag.</p>':L.map((id,i)=>`<div class="ed" data-ex="${esc(id)}"><button class="grip" aria-label="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" width="22" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button><button class="nm" data-a="exedit">${esc(exs[id].name)}<br><span class="mut" style="font-weight:400">${exs[id].load==='ext'?'Gym':'Calisthenics'}, ${target(exs[id])} Sätze${exs[id].side?', einarmig':''}${exs[id].ss?', Supersatz':''}</span></button><button data-a="up" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-a="down" aria-label="Nach unten" ${i<L.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>
  <p class="mut" style="margin-top:10px">Tippe auf eine Übung, um sie zu ändern oder zu entfernen.</p>
@@ -418,8 +479,8 @@ function sheet(id,all){const e=id?exs[id]:{name:bq.trim(),load:bk==='gym'?'ext':
   D.close();train()};
  if(!D.open)D.showModal()}
 let nDays=3;
-async function mkPlan(){for(let i=1;i<=nDays;i++){const x={id:uid(),block:act(),name:'Tag '+i,short:'',pos:i,ex:[]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x);if(i===1)cur=x.id}setDays();edit=true;show('train')}
-async function newDay(){const x={id:uid(),block:act(),name:'Neuer Tag',short:'',pos:(max(days.map(y=>y.pos))??0)+1,ex:[]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x);setDays();cur=x.id;edit=true;show('train');$('dayname').select()}
+async function mkPlan(){for(let i=1;i<=nDays;i++){const x={id:uid(),block:shown(),name:'Tag '+i,short:'',pos:i,ex:[]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x);if(i===1)cur=x.id}setDays();edit=true;show('train')}
+async function newDay(){const x={id:uid(),block:shown(),name:'Neuer Tag',short:'',pos:(max(days.map(y=>y.pos))??0)+1,ex:[]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x);setDays();cur=x.id;edit=true;show('train');$('dayname').select()}
 function move(id,to){const day=dayOf(cur),a=day.ex.filter(i=>exs[i]&&i!==id);a.splice(to,0,id);day.ex=a;train();saveDay(day)}
 
 $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.closest('[data-ex]')?.dataset.ex,day=dayOf(cur),d=cur&&!edit?draft():null,S=d?.sets[id];
@@ -441,11 +502,17 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
  if(a==='finish'){if(!live(d)&&!d.edit){toast('Hak zuerst mindestens einen Satz ab.');return}
   b.disabled=true;d.dirty=true;if(await flush(d)){delete drafts[cur];keep();if(!days.some(x=>x.id===cur))cur=days[0]?.id||null;restT=0;tick();toast('Training gespeichert.');vb=null;pd=cur;sub='weeks';show('prog')}else b.disabled=false}
  if(a==='edit'){edit=true;train();scrollTo(0,0)}
- if(a==='editok'){edit=false;train();scrollTo(0,0)}
+ if(a==='unplan'){vw=null;setDays();cur=days[0]?.id||null;edit=false;train();scrollTo(0,0)}
+ if(a==='goblock'){if(running())toast('Beende zuerst das laufende Training.');else if(await useBlock(b.dataset.id)){renew();show('train')}}
+ if(a==='waitblock'&&await setBlock(b.dataset.id,{start:ymd(addW(mon0(),1))})){renew();train();toast('Alles Weitere rückt eine Woche nach hinten.')}
+ if(a==='skipblock'&&await saveCfg({skip:b.dataset.id}))train();
+ if(a==='nextblock'&&!running())newBlock();
+ if(a==='laterdel'&&await setBlock(act(),{weeks:slot(act()).b.weeks+1})){renew();train();toast('Deload ist jetzt nächste Woche. Alles Weitere rückt nach.')}
+ if(a==='editok'){if(vw){toast('Plan gespeichert.');vw=null;setDays();cur=days[0]?.id||null}edit=false;train();scrollTo(0,0)}
  if(a==='exedit')sheet(id);if(a==='exadd')pickSheet();if(a==='ndays'){nDays=+b.dataset.n;train()}if(a==='mkplan'){b.disabled=true;mkPlan()}if(a==='planload')$('planf').click();if(a==='newday')newDay();
  if(a==='up'||a==='down')move(id,day.ex.filter(i=>exs[i]).indexOf(id)+(a==='up'?-1:1));
  if(a==='dayl'||a==='dayr'){const i=days.indexOf(day),o=days[i+(a==='dayl'?-1:1)];[day.pos,o.pos]=[o.pos,day.pos];days.sort((x,y)=>x.pos-y.pos);train();await saveDay(day);await saveDay(o)}
- if(a==='daydel'){if(live(drafts[cur])){toast('Beende zuerst das laufende Training.');return}const x=dayData(day),k=day.id;if(!await put('days/'+k,null))return;allDays=allDays.filter(y=>y.id!==k);setDays();delete drafts[k];keep();cur=days[0]?.id||null;edit=false;train();toast('Tag gelöscht. Dein Verlauf bleibt erhalten.','Rückgängig',()=>{put('days/'+k,x);cur=k})}
+ if(a==='daydel'){if(live(drafts[cur])){toast('Beende zuerst das laufende Training.');return}const x=dayData(day),k=day.id;if(!await put('days/'+k,null))return;allDays=allDays.filter(y=>y.id!==k);setDays();delete drafts[k];keep();cur=days[0]?.id||null;edit=!!vw;train();toast('Tag gelöscht. Dein Verlauf bleibt erhalten.','Rückgängig',()=>{put('days/'+k,x);cur=k})}
 });
 $('v-train').addEventListener('input',ev=>{const t=ev.target,id=t.closest('[data-ex]')?.dataset.ex;if(edit)return;const d=draft();
  if(t.id==='bw')d.bw=t.value;else if(t.id==='date')d.date=t.value||null;else if('note'in t.dataset)d.notes[id]=t.value;else if(t.dataset.k)d.sets[id][t.dataset.i][t.dataset.k]=t.value;else return;
@@ -513,7 +580,7 @@ $('v-hist').addEventListener('click',async e=>{const b=e.target.closest('[data-h
   if(live(drafts[s.day])&&drafts[s.day].id!==id){toast('Beende zuerst das laufende Training an diesem Tag.');return}
   const d=drafts[s.day]={id,day:s.day,date:s.date,t:s.t,bw:inp(s.bw),sets:{},notes:{},old:{},edit:true,saved:true};
   for(const it of s.items){d.sets[it.ex]=it.sets.map(x=>({kg:inp(x.kg),r:inp(x.r),l:inp(x.l),done:true}));d.notes[it.ex]=it.note||'';d.old[it.ex]={name:it.name,load:it.load,unit:it.unit,side:it.side,pct:it.pct}}
-  keep();cur=s.day;edit=false;show('train')}});
+  keep();vw=null;cur=s.day;edit=false;setDays();show('train')}});
 
 /* ---- Formel ---- */
 /* Übungen durchblättern: Cali/Gym, darin Push/Pull/Legs/Sonstiges, oder Suche über alles */
@@ -542,7 +609,7 @@ function savePlan(share){const b=bl().find(x=>x.id===act()),D=inBlock(act());if(
  const ids=[...new Set(D.flatMap(d=>d.ex))].filter(i=>exs[i]);
  saveFile('trainingsplan-'+(b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plan')+'.txt',JSON.stringify({app:'trainingsplan',name:b.name,days:D.map(d=>({name:d.name,short:d.short||'',ex:d.ex.filter(i=>exs[i])})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))},null,1),share)}
 async function loadPlan(file){if(running()){toast('Beende zuerst das laufende Training.');return}
- let P;const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
+ const O=pend;pend=null;let P;const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
  try{P=JSON.parse(await file.text());if(P.app==='trainingstracker'){toast('Das ist eine Sicherung. Lade sie unter Info, Daten.');return}if(P.app!=='trainingsplan'||!Array.isArray(P.days)||!P.days.length||P.days.length>30)throw 0}catch{toast('Das ist kein Trainingsplan aus dieser App.');return}
  const map={},E=P.ex&&typeof P.ex==='object'?P.ex:{};
  for(const i of new Set(P.days.flatMap(d=>Array.isArray(d?.ex)?d.ex:[]))){if(typeof i!=='string'||!/^[\w-]{1,40}$/.test(i))continue;const x=Object.hasOwn(E,i)?E[i]:null,o=exs[i];
@@ -550,11 +617,11 @@ async function loadPlan(file){if(running()){toast('Beende zuerst das laufende Tr
   if(o&&o.load===x.load&&o.unit===x.unit&&!!o.side===!!x.side){map[i]=i;continue}
   const n=exData({name:str(x.name,80)||'Übung',load:x.load,unit:x.unit==='sec'?'sec':'reps',side:x.side,ss:x.ss,pct:Math.min(100,Math.max(1,+x.pct||100)),sets:Math.min(12,Math.max(1,Math.round(+x.sets)||3)),target:str(x.target,60),formula:x.formula,cat:x.cat}),k=o||CAT[i]?uid():i;
   if(!await put('ex/'+k,n))return;exs[k]={...n,id:k};map[i]=k}
- const name=str(P.name,60)||'Geladener Plan',fresh1=!days.length,B=bl(),id=fresh1?act():uid();
- if(!fresh1&&!blocks.length){if(!await put('blocks/b1',{name:'Block 1',pos:1}))return;blocks=[{id:'b1',name:'Block 1',pos:1}]}
- const nb={name,pos:fresh1?B.find(b=>b.id===id).pos:max(B.map(b=>b.pos))+1};if(!await put('blocks/'+id,nb))return;blocks=[...blocks.filter(b=>b.id!==id),{id,...nb}];
+ const name=O?.name||str(P.name,60)||'Geladener Plan',f1=!days.length&&!O,B=bl(),id=f1?shown():uid();
+ if(!f1&&!await firstBlock())return;
+ if(!await setBlock(id,f1?{name:blocks.length>1?B.find(b=>b.id===id).name:name}:{name,pos:max(B.map(b=>b.pos))+1,...(O?{weeks:O.weeks,del:O.del,start:O.start}:{})}))return;
  let pos=0;for(const d of P.days){const x={id:uid(),block:id,name:str(d?.name,60)||'Tag',short:str(d?.short,20),pos:++pos,ex:[...new Set((Array.isArray(d?.ex)?d.ex:[]).map(i=>map[i]).filter(Boolean))]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
- if(await useBlock(id)){show('train');toast('Plan „'+name+'“ geladen.')}}
+ if(f1?(setDays(),cur=days[0]?.id||null,edit=!!vw,true):await placeBlock(id,false)){if(vw)edit=true;show('train');toast('Plan „'+name+'“ geladen.')}}
 $('planf').onchange=e=>{const f=e.target.files[0];if(f)loadPlan(f);e.target.value=''};
 
 function lib(){$('libbox')?.draw?.()}
