@@ -44,6 +44,7 @@ dips-hilfe = Assisted Dips [minus, reps]
 archer-pushups = Archer Push-Ups [none, reps, one side at a time]
 planche = Planche [none, sec]
 handstand = Handstand [none, sec]
+trizeps-ringe = Ring Triceps Extensions [none, reps]
 
 Calisthenics, Pull:
 klimmzuege = Pull-Ups [plus, reps]
@@ -63,10 +64,17 @@ skin-the-cat = Skin the Cat [none, reps]
 scapular-pulls = Scapular Pulls [none, reps]
 scap-pulls = Single-Arm Scapular Pulls [none, reps, one side at a time]
 dead-hang = Dead Hang [none, sec]
+ring-face-pulls = Ring Face Pulls [none, reps]
 
 Calisthenics, Legs:
 pistol-squats = Pistol Squats [plus, reps, one side at a time]
 nordic-curls = Nordic Curls [plus, reps]
+rueckenstrecker = Back Extension (45 degrees) [plus, reps]
+wadenheben-einbeinig = Single-Leg Calf Raises [plus, reps, one side at a time]
+slider-curls = Sliding Leg Curls [none, reps]
+reverse-nordic = Reverse Nordic Curls [none, reps]
+glute-bridge = Single-Leg Glute Bridge [none, reps, one side at a time]
+hip-abduktion = Side-Lying Leg Raises [none, reps, one side at a time]
 
 Calisthenics, Other:
 human-flag = Human Flag [none, sec, one side at a time]
@@ -75,6 +83,9 @@ beinheben = Hanging Leg Raises [none, reps]
 toes-to-bar = Toes to Bar [none, reps]
 plank = Plank [none, sec]
 hollow-hold = Hollow Hold [none, sec]
+copenhagen-plank = Copenhagen Plank [none, sec, one side at a time]
+side-plank = Side Plank [none, sec, one side at a time]
+superman = Superman [none, sec]
 
 Gym, Push:
 bankdruecken = Bench Press [ext, reps]
@@ -90,6 +101,7 @@ seitheben = Lateral Raises [ext, reps]
 trizeps-kabel = Triceps Pushdown [ext, reps]
 skull-crushers = Skull Crushers [ext, reps]
 trizeps-ueberkopf = Overhead Triceps Extension [ext, reps]
+seitheben-kabel = Cable Lateral Raises [ext, reps]
 
 Gym, Pull:
 kreuzheben = Deadlift [ext, reps]
@@ -105,6 +117,8 @@ curls-lh = Barbell Curls [ext, reps]
 curls-kh = Dumbbell Curls [ext, reps]
 hammer-curls = Hammer Curls [ext, reps]
 preacher-curls = Preacher Curls [ext, reps]
+schraeg-curls = Incline Curls [ext, reps]
+handgelenk-curls = Wrist Curls [ext, reps]
 
 Gym, Legs:
 kniebeugen = Squats [ext, reps]
@@ -120,6 +134,9 @@ hip-thrusts = Hip Thrusts [ext, reps]
 wadenheben = Calf Raises [ext, reps]
 adduktoren = Hip Adduction [ext, reps]
 abduktoren = Hip Abduction [ext, reps]
+beinbeuger-sitzend = Seated Leg Curl [ext, reps]
+wadenheben-sitzend = Seated Calf Raises [ext, reps]
+step-ups = Step-Ups [ext, reps, one side at a time]
 
 Gym, Other:
 cable-crunches = Cable Crunches [ext, reps]
