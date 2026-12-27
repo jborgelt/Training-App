@@ -117,7 +117,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 04:18';
+window.APPV='27.12.2026 04:22';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -296,8 +296,8 @@ const lighter=(e,bw,kg)=>{const v=num(kg);if(v==null||e.load==='none')return kg;
  if(e.load==='ext')return r(v*q,v>=20?2.5:.5);if(!b)return e.load==='plus'?r(v*q,.5):kg;return e.load==='plus'?r((b+v)*q-b,.5):r(b-(b-v)*q,.5)};
 /* unberührte Vorschläge neu berechnen */
 function renew(){for(const d of Object.values(drafts))if(!d.edit)for(const id in d.sets)if(d.sets[id].every(x=>!x.done&&F3.every(k=>!x[k])))delete d.sets[id];keep()}
-const running=()=>Object.values(drafts).some(d=>!d.edit&&live(d));
-function form(html,ok){const D=$('dlg');D.innerHTML=`<form>${html}</form>`;const f=D.firstChild;f.onsubmit=e=>{e.preventDefault();ok()};for(const b of f.querySelectorAll('[data-x]'))b.onclick=()=>D.close();if(!D.open)D.showModal();return f}
+
+function form(html,ok){const D=$('dlg');D.innerHTML=`<form>${html}</form>`;const f=D.firstChild;f.onsubmit=e=>{e.preventDefault();ok()};for(const b of f.querySelectorAll('[data-x]'))b.onclick=()=>D.close();if(!D.open)D.showModal();D.scrollTop=0;return f}
 function deloadSheet(){const m=monday(today()),W=Array.from({length:8},(_,i)=>{const a=new Date(m);a.setDate(a.getDate()+7*i);const z=new Date(a);z.setDate(z.getDate()+6);return{k:ymd(a),t:(i===0?'Diese Woche':i===1?'Nächste Woche':'In '+i+' Wochen')+', '+dm(ymd(a))+' bis '+dm(ymd(z))}});
  form(`<h2>Deload</h2><p>In einer Deload-Woche schlägt der Tracker weniger vor. Sie zählt nicht im Vergleich und nicht in der 1RM-Kurve.</p>
  <div class="two"><label>Last (%)<input id="dl-kg" inputmode="numeric" value="${dk()}"></label><label>Sätze (%)<input id="dl-s" inputmode="numeric" value="${ds()}"></label></div>
@@ -306,7 +306,9 @@ function deloadSheet(){const m=monday(today()),W=Array.from({length:8},(_,i)=>{c
   const ok=await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50),deload:[...(cfg.deload||[]).filter(k=>!W.some(w=>w.k===k)),...W.filter((w,i)=>$('dl-'+i).checked&&!$('dl-'+i).disabled).map(w=>w.k)]});
   if(!ok){cfg=old;return}renew();$('dlg').close();show('train')})}
 async function useBlock(id){if(!await saveCfg({block:id,skip:''}))return false;vw=null;setDays();cur=days[0]?.id||null;vb=pd=null;edit=false;ls.set('cur',cur);return true}
-const busyRun=()=>{if(!running())return false;$('dlg').close();toast('Beende zuerst das laufende Training.');return true};
+/* Offene Trainings abschließen: abgehakte Sätze sind gespeichert, nur der Entwurf fällt weg */
+async function settle(D){for(const k of Object.keys(drafts)){const d=drafts[k];if(D&&!D.includes(k))continue;if(d.edit&&!d.dirty){delete drafts[k];continue}if(!live(d)){if(D)delete drafts[k];continue}if(!await flush(d))return false;delete drafts[k];restT=0}
+ keep();tick();return true}
 /* Plan eines Blocks bearbeiten, ohne ihn zu aktivieren */
 function planBlock(id){vw=id===act()?null:id;setDays();cur=days[0]?.id||null;edit=true;$('dlg').close();show('train')}
 const span=x=>dm(ymd(x.start))+' bis '+dm(ymd(new Date(x.end.getFullYear(),x.end.getMonth(),x.end.getDate()-1)),1);
@@ -316,7 +318,7 @@ function blockSheet(){const a=act(),S=sched(),t=mon0(),last=S.at(-1),fut=S.lengt
  ${S.length?'<p class="mut">Gefüllt ist geschafft, umrandet ist diese Woche, gestrichelt ist Deload.</p>':''}
  <div class="row"><button type="button" class="p g" id="bl-new">Nächsten Block planen</button><button type="button" data-x>Schließen</button></div><button type="button" id="bl-share">Aktiven Plan teilen</button>`,()=>{});
  for(const b of f.querySelectorAll('[data-b]'))b.onclick=()=>blockEdit(b.dataset.b);
- $('bl-share').onclick=()=>savePlan(true);$('bl-new').onclick=()=>{if(!busyRun())newBlock()}}
+ $('bl-share').onclick=()=>savePlan(true);$('bl-new').onclick=newBlock}
 
 /* Felder für Dauer, Deload und Startwoche */
 function durHtml(id){const b=id&&bl().find(x=>x.id===id),x=id&&slot(id),t=mon0(),S=sched(),i=x?S.indexOf(x):-1,prev=x?S[i-1]:S.at(-1),c=prev?prev.end:null,started=x&&x.start<=t;
@@ -338,16 +340,16 @@ function blockEdit(id){const b=bl().find(x=>x.id===id),x=slot(id),a=act(),t=mon0
  ${past?`<p>Dieser Block ist geschafft: ${span(x)}.</p>`:durHtml(id)}
  <div class="row"><button class="p g">Speichern</button><button type="button" id="be-back">Zurück</button></div>
  <div class="row"><button type="button" id="be-plan">Plan bearbeiten</button>${id===a?'':'<button type="button" id="be-use">Jetzt aktivieren</button>'}${fi>0?'<button type="button" id="be-up">Früher einplanen</button>':''}${fi>=0&&fi<F.length-1?'<button type="button" id="be-dn">Später einplanen</button>':''}</div>
- ${bl().length>1?'<button type="button" class="t" id="be-del">Block löschen</button>':''}`,async()=>{const p=past?{}:durRead();
+ ${bl().length>1||inBlock(id).length?'<button type="button" class="t" id="be-del">Block löschen</button>':''}`,async()=>{const p=past?{}:durRead();
   if(x&&p.weeks===0&&!await unchain(id))return;
   if(!await setBlock(id,{name:$('bl-name').value.trim()||b.name,...p})||!await pin())return;renew();show(view,true);blockSheet()});
- if(!past)durSync();$('be-back').onclick=blockSheet;$('be-plan').onclick=()=>{if(!busyRun())planBlock(id)};
- if($('be-use'))$('be-use').onclick=async()=>{if(busyRun()||!await useBlock(id))return;renew();$('dlg').close();show('train')};
+ if(!past)durSync();$('be-back').onclick=blockSheet;$('be-plan').onclick=()=>planBlock(id);
+ if($('be-use'))$('be-use').onclick=async()=>{if(!await settle()||!await useBlock(id))return;renew();$('dlg').close();show('train')};
  const mv=async d=>{const G=F.map(y=>y.b),P=G.map(y=>y.pos),s0=ymd(F[0].start);[G[fi],G[fi+d]]=[G[fi+d],G[fi]];for(let i=0;i<G.length;i++)if(!await setBlock(G[i].id,{pos:P[i],start:i?'':s0}))return;renew();blockSheet()};
  if($('be-up'))$('be-up').onclick=()=>mv(-1);if($('be-dn'))$('be-dn').onclick=()=>mv(1);
- if($('be-del'))$('be-del').onclick=async()=>{if(busyRun())return;$('dlg').close();const D=inBlock(id),old=bData(b),nx=x&&sched()[sched().indexOf(x)+1],nold=nx&&bData(nx.b),was=id===a,dl=cfg.deload||[];
-  if(was&&!await useBlock((bl().filter(y=>y.id!==id&&!(slot(y.id)?.start>t)).at(-1)||bl().find(y=>y.id!==id)).id))return;if(!await unchain(id))return;
-  for(const d of D){delete drafts[d.id];await put('days/'+d.id,null)}keep();await put('blocks/'+id,null);blocks=blocks.filter(y=>y.id!==id);allDays=allDays.filter(d=>!D.includes(d));if(vw===id)vw=null;setDays();renew();show('train');
+ if($('be-del'))$('be-del').onclick=async()=>{$('dlg').close();const D=inBlock(id);if(!await settle(D.map(d=>d.id)))return;const old=bData(b),nx=x&&sched()[sched().indexOf(x)+1],nold=nx&&bData(nx.b),was=id===a,dl=cfg.deload||[];
+  if(was&&bl().length>1&&!await useBlock((bl().filter(y=>y.id!==id&&!(slot(y.id)?.start>t)).at(-1)||bl().find(y=>y.id!==id)).id))return;if(!await unchain(id))return;
+  for(const d of D){delete drafts[d.id];await put('days/'+d.id,null)}keep();await put('blocks/'+id,null);blocks=blocks.filter(y=>y.id!==id);allDays=allDays.filter(d=>!D.includes(d));if(vw===id)vw=null;setDays();if(!days.some(d=>d.id===cur))cur=days[0]?.id||null;edit=false;renew();show('train');
   toast('Block gelöscht. Deine Trainings bleiben erhalten.','Rückgängig',async()=>{await setBlock(id,old);if(nx)await setBlock(nx.b.id,nold);for(const d of D)await put('days/'+d.id,dayData(d));await saveCfg({deload:dl,...(was?{block:id}:{})});setTimeout(()=>{renew();fresh()},50)})}}
 
 let pend=null;
@@ -506,16 +508,16 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
   b.disabled=true;d.dirty=true;if(await flush(d)){delete drafts[cur];keep();if(!days.some(x=>x.id===cur))cur=days[0]?.id||null;restT=0;tick();toast('Training gespeichert.');vb=null;pd=cur;sub='weeks';show('prog')}else b.disabled=false}
  if(a==='edit'){edit=true;train();scrollTo(0,0)}
  if(a==='unplan'){vw=null;setDays();cur=days[0]?.id||null;edit=false;train();scrollTo(0,0)}
- if(a==='goblock'){if(running())toast('Beende zuerst das laufende Training.');else if(await useBlock(b.dataset.id)){renew();show('train')}}
+ if(a==='goblock'){if(await settle()&&await useBlock(b.dataset.id)){renew();show('train')}}
  if(a==='waitblock'&&await setBlock(b.dataset.id,{start:ymd(addW(mon0(),1))})){renew();train();toast('Alles Weitere rückt eine Woche nach hinten.')}
  if(a==='skipblock'&&await saveCfg({skip:b.dataset.id}))train();
- if(a==='nextblock'&&!running())newBlock();
+ if(a==='nextblock')newBlock();
  if(a==='laterdel'&&await setBlock(act(),{weeks:slot(act()).b.weeks+1})){renew();train();toast('Deload ist jetzt nächste Woche. Alles Weitere rückt nach.')}
  if(a==='editok'){if(vw){toast('Plan gespeichert.');vw=null;setDays();cur=days[0]?.id||null}edit=false;train();scrollTo(0,0)}
  if(a==='exedit')sheet(id);if(a==='exadd')pickSheet();if(a==='ndays'){nDays=+b.dataset.n;train()}if(a==='mkplan'){b.disabled=true;mkPlan()}if(a==='planload')$('planf').click();if(a==='newday')newDay();
  if(a==='up'||a==='down')move(id,day.ex.filter(i=>exs[i]).indexOf(id)+(a==='up'?-1:1));
  if(a==='dayl'||a==='dayr'){const i=days.indexOf(day),o=days[i+(a==='dayl'?-1:1)];[day.pos,o.pos]=[o.pos,day.pos];days.sort((x,y)=>x.pos-y.pos);train();await saveDay(day);await saveDay(o)}
- if(a==='daydel'){if(live(drafts[cur])){toast('Beende zuerst das laufende Training.');return}const x=dayData(day),k=day.id;if(!await put('days/'+k,null))return;allDays=allDays.filter(y=>y.id!==k);setDays();delete drafts[k];keep();cur=days[0]?.id||null;edit=!!vw;train();toast('Tag gelöscht. Dein Verlauf bleibt erhalten.','Rückgängig',()=>{put('days/'+k,x);cur=k})}
+ if(a==='daydel'){if(drafts[cur]&&!await settle([cur]))return;const x=dayData(day),k=day.id;if(!await put('days/'+k,null))return;allDays=allDays.filter(y=>y.id!==k);setDays();delete drafts[k];keep();cur=days[0]?.id||null;edit=!!vw;train();toast('Tag gelöscht. Dein Verlauf bleibt erhalten.','Rückgängig',()=>{put('days/'+k,x);cur=k})}
 });
 $('v-train').addEventListener('input',ev=>{const t=ev.target,id=t.closest('[data-ex]')?.dataset.ex;if(edit)return;const d=draft();
  if(t.id==='bw')d.bw=t.value;else if(t.id==='date')d.date=t.value||null;else if('note'in t.dataset)d.notes[id]=t.value;else if(t.dataset.k)d.sets[id][t.dataset.i][t.dataset.k]=t.value;else return;
@@ -611,7 +613,7 @@ async function saveFile(name,text,share=true){const f=new File([text],name,{type
 function savePlan(share){const b=bl().find(x=>x.id===act()),D=inBlock(act());if(!D.length){toast('Leg zuerst einen Plan an.');return}
  const ids=[...new Set(D.flatMap(d=>d.ex))].filter(i=>exs[i]);
  saveFile('trainingsplan-'+(b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plan')+'.txt',JSON.stringify({app:'trainingsplan',name:b.name,days:D.map(d=>({name:d.name,short:d.short||'',ex:d.ex.filter(i=>exs[i])})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))},null,1),share)}
-async function loadPlan(file){if(running()){toast('Beende zuerst das laufende Training.');return}
+async function loadPlan(file){
  const O=pend;pend=null;let P;const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
  try{P=JSON.parse(await file.text());if(P.app==='trainingstracker'){toast('Das ist eine Sicherung. Lade sie unter Info, Daten.');return}if(P.app!=='trainingsplan'||!Array.isArray(P.days)||!P.days.length||P.days.length>30)throw 0}catch{toast('Das ist kein Trainingsplan aus dieser App.');return}
  const map={},E=P.ex&&typeof P.ex==='object'?P.ex:{};
