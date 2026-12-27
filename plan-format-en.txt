@@ -1,160 +1,160 @@
-Create a training plan for my training tracker app.
+Erstelle mir einen Trainingsplan für meine Trainingstracker-App.
 
-Goal: [ENTER GOAL HERE]
-Training days per week: 3
-Duration in weeks: 6
+Ziel: [HIER ZIEL EINTRAGEN]
+Trainingstage pro Woche: 3
+Dauer in Wochen: 6
 
-First ask me briefly if you’re missing important details (level, injuries, equipment). Then answer with exactly one JSON block in this format and nothing else:
+Frag mich zuerst kurz nach, falls dir wichtige Angaben fehlen (Leistungsstand, Verletzungen, Ausrüstung). Danach antworte mit genau einem JSON-Block in diesem Format und sonst nichts:
 
 {
  "app": "trainingsplan",
- "name": "Name of the plan",
+ "name": "Name des Plans",
  "weeks": 6,
  "deload": false,
  "days": [
-  {"name": "Name of the day", "weekday": 1, "ex": [
-   {"id": "oap-singles", "sets": 4, "target": "1–2 reps per arm", "weeks": ["4x 2 reps, 8 kg assist", "5x 2 reps, 7 kg assist"]},
-   {"id": "dips", "sets": 3, "target": "6–8 reps, 2 in reserve", "rest": 150}
+  {"name": "Name des Tages", "weekday": 1, "ex": [
+   {"id": "oap-singles", "sets": 4, "target": "1–2 Wdh. je Arm", "weeks": ["4x 2 Wdh., 8 kg Hilfe", "5x 2 Wdh., 7 kg Hilfe"]},
+   {"id": "dips", "sets": 3, "target": "6–8 Wdh., 2 in Reserve", "rest": 150}
   ]}
  ],
- "ex": {"new-exercise": {"name": "New exercise", "load": "plus", "unit": "reps", "side": false, "cat": "pull", "m": "l b/u f"}}
+ "ex": {"neue-uebung": {"name": "Neue Übung", "load": "plus", "unit": "reps", "side": false, "cat": "pull", "m": "l b/u f"}}
 }
 
-Rules:
-- Use the exercise IDs from the list below whenever possible, spelled exactly like that. Each exercise at most once per day.
-- If an exercise is missing, add it in "ex" with its own ID (lowercase letters, digits, hyphens only). Otherwise leave "ex" empty: {}.
-- load: "ext" = barbell, dumbbell, cable or machine; "plus" = bodyweight plus added weight; "minus" = bodyweight minus assistance in kg; "none" = no weight; "cardio" = running, cycling, swimming etc. with distance and time.
-- unit: "reps" = repetitions, "sec" = seconds. side: true = left and right separately. cat: push, pull, legs or other. m = muscles worked as codes, main muscles/secondary muscles: c Chest, s Front delts, m Side delts, r Rear delts, o Rotator cuff, l Lats, n Upper traps, u Mid and lower traps, w Lower back, b Biceps, t Triceps, f Forearms, a Abs, g Glutes, q Quads, h Hamstrings, d Adductors, e Abductors, k Calves.
-- sets: 1 to 12. target: short target, at most 90 characters.
-- weekday is optional: 1 = Monday to 7 = Sunday, several as a list, e.g. [1, 4]. Leave at least one day between hard days for the same muscles.
-- rest: planned rest after each set in seconds, e.g. 180.
-- weeks for the plan: 1 to 16. deload: true only if an extra deload week should follow.
-- weeks for an exercise is optional: exactly one text per week, at most 90 characters, always in the form "sets x reps, weight", e.g. "5x 3 reps, 20 kg", "3x 8 s, 4 kg assist" or "3x 1 rep, no assist". For cardio e.g. "1x 5 km, 30 min" or "6x 0.4 km, 2 min". No ranges for the weight, the app reads sets, reps and kg from it.
-- Only give weights if you know my values.
+Regeln:
+- Nutze wenn möglich die Übungs-IDs aus der Liste unten, genau so geschrieben. Jede Übung höchstens einmal pro Tag.
+- Fehlt eine Übung, lege sie in "ex" mit eigener ID an (nur Kleinbuchstaben, Zahlen, Bindestrich). Sonst lass "ex" leer: {}.
+- load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht; "cardio" = Laufen, Rad, Schwimmen usw. mit Strecke und Zeit.
+- unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other. m = beanspruchte Muskeln als Kürzel, Hauptmuskeln/Nebenmuskeln: c Brust, s Vordere Schulter, m Seitliche Schulter, r Hintere Schulter, o Rotatoren, l Lat, n Oberer Trapez, u Mittlerer und unterer Trapez, w Unterer Rücken, b Bizeps, t Trizeps, f Unterarme, a Bauch, g Gesäß, q Quadrizeps, h Beinbeuger, d Adduktoren, e Abduktoren, k Waden.
+- sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen.
+- weekday ist optional: 1 = Montag bis 7 = Sonntag, mehrere als Liste, z. B. [1, 4]. Lass zwischen schweren Tagen für dieselben Muskeln mindestens einen Tag frei.
+- rest: geplante Pause nach jedem Satz in Sekunden, z. B. 180.
+- weeks beim Plan: 1 bis 16. deload: true nur, wenn danach eine zusätzliche Deload-Woche folgen soll.
+- weeks bei einer Übung ist optional: genau ein Text pro Woche, höchstens 90 Zeichen, immer in der Form "Sätze x Wiederholungen, Gewicht", z. B. "5x 3 Wdh., 20 kg", "3x 8 s, 4 kg Hilfe" oder "3x 1 Wdh. ohne Hilfe". Bei Cardio z. B. "1x 5 km, 30 min" oder "6x 0,4 km, 2 min". Keine Spannen beim Gewicht, die App liest daraus Sätze, Wiederholungen und kg.
+- Nenne nur Gewichte, wenn du meine Werte kennst.
 
-Available exercises (ID = name [load, unit]):
+Verfügbare Übungen (ID = Name [load, unit]):
 
 Calisthenics, Push:
 dips = Dips [plus, reps]
 ring-dips = Ring Dips [plus, reps]
-liegestuetze = Push-Ups [plus, reps]
+liegestuetze = Liegestütze [plus, reps]
 wall-hspu = Wall HSPU [plus, reps]
 pike-pushups = Pike Push-Ups [plus, reps]
-dips-hilfe = Assisted Dips [minus, reps]
-archer-pushups = Archer Push-Ups [none, reps, one side at a time]
+dips-hilfe = Assistierte Dips [minus, reps]
+archer-pushups = Archer Push-Ups [none, reps, einarmig/einbeinig]
 planche = Planche [none, sec]
 handstand = Handstand [none, sec]
-trizeps-ringe = Ring Triceps Extensions [none, reps]
+trizeps-ringe = Trizepsstrecken an Ringen [none, reps]
 
 Calisthenics, Pull:
-klimmzuege = Pull-Ups [plus, reps]
+klimmzuege = Klimmzüge [plus, reps]
 chin-ups = Chin-Ups [plus, reps]
-pull-ups = Neutral-Grip Pull-Ups [plus, reps]
+pull-ups = Klimmzüge neutral [plus, reps]
 muscle-ups = Muscle-Ups [plus, reps]
 australian = Australian Pull-Ups [plus, reps]
-oap-singles = One-Arm Pull-Ups [minus, reps, one side at a time]
-oap-negatives = One-Arm Negatives [minus, sec, one side at a time]
-top-lockoffs = Top Lock-Offs [minus, sec, one side at a time]
-klimmzuege-hilfe = Assisted Pull-Ups [minus, reps]
-archer-pullups = Archer Pull-Ups [none, reps, one side at a time]
-ring-typewriter = Ring Typewriter [none, reps]
+oap-singles = One-Arm Pull-Ups [minus, reps, einarmig/einbeinig]
+oap-negatives = One-Arm Negatives [minus, sec, einarmig/einbeinig]
+top-lockoffs = Top Lock-Offs [minus, sec, einarmig/einbeinig]
+klimmzuege-hilfe = Assistierte Klimmzüge [minus, reps]
+archer-pullups = Archer Pull-Ups [none, reps, einarmig/einbeinig]
+ring-typewriter = Ring-Typewriter [none, reps]
 front-lever = Front Lever [none, sec]
 back-lever = Back Lever [none, sec]
 skin-the-cat = Skin the Cat [none, reps]
 scapular-pulls = Scapular Pulls [none, reps]
-scap-pulls = Single-Arm Scapular Pulls [none, reps, one side at a time]
+scap-pulls = Einarmige Scapular Pulls [none, reps, einarmig/einbeinig]
 dead-hang = Dead Hang [none, sec]
-ring-face-pulls = Ring Face Pulls [none, reps]
+ring-face-pulls = Face Pulls an Ringen [none, reps]
 
 Calisthenics, Legs:
-pistol-squats = Pistol Squats [plus, reps, one side at a time]
+pistol-squats = Pistol Squats [plus, reps, einarmig/einbeinig]
 nordic-curls = Nordic Curls [plus, reps]
-rueckenstrecker = Back Extension (45 degrees) [plus, reps]
-wadenheben-einbeinig = Single-Leg Calf Raises [plus, reps, one side at a time]
-slider-curls = Sliding Leg Curls [none, reps]
+rueckenstrecker = Rückenstrecker (45 Grad) [plus, reps]
+wadenheben-einbeinig = Einbeiniges Wadenheben [plus, reps, einarmig/einbeinig]
+slider-curls = Beinbeuger mit Slidern [none, reps]
 reverse-nordic = Reverse Nordic Curls [none, reps]
-glute-bridge = Single-Leg Glute Bridge [none, reps, one side at a time]
-hip-abduktion = Side-Lying Leg Raises [none, reps, one side at a time]
+glute-bridge = Einbeinige Glute Bridge [none, reps, einarmig/einbeinig]
+hip-abduktion = Seitliches Beinheben [none, reps, einarmig/einbeinig]
 
-Calisthenics, Other:
-human-flag = Human Flag [none, sec, one side at a time]
+Calisthenics, Sonstiges:
+human-flag = Human Flag [none, sec, einarmig/einbeinig]
 l-sit = L-Sit [none, sec]
-beinheben = Hanging Leg Raises [none, reps]
+beinheben = Hängendes Beinheben [none, reps]
 toes-to-bar = Toes to Bar [none, reps]
 plank = Plank [none, sec]
 hollow-hold = Hollow Hold [none, sec]
-copenhagen-plank = Copenhagen Plank [none, sec, one side at a time]
-side-plank = Side Plank [none, sec, one side at a time]
+copenhagen-plank = Copenhagen Plank [none, sec, einarmig/einbeinig]
+side-plank = Seitstütz [none, sec, einarmig/einbeinig]
 superman = Superman [none, sec]
 
 Gym, Push:
-bankdruecken = Bench Press [ext, reps]
-incline = Incline Bench Press [ext, reps]
-kh-bank = Dumbbell Bench Press [ext, reps]
-kh-schraeg = Incline Dumbbell Press [ext, reps]
-brustpresse = Chest Press Machine [ext, reps]
-butterfly = Pec Deck [ext, reps]
+bankdruecken = Bankdrücken [ext, reps]
+incline = Schrägbankdrücken [ext, reps]
+kh-bank = Kurzhantel-Bankdrücken [ext, reps]
+kh-schraeg = Kurzhantel-Schrägbankdrücken [ext, reps]
+brustpresse = Brustpresse [ext, reps]
+butterfly = Butterfly [ext, reps]
 cable-flys = Cable Flys [ext, reps]
-schulter-lh = Barbell Overhead Press [ext, reps]
-schulter-kh = Dumbbell Shoulder Press [ext, reps]
-seitheben = Lateral Raises [ext, reps]
-trizeps-kabel = Triceps Pushdown [ext, reps]
+schulter-lh = Schulterdrücken Langhantel [ext, reps]
+schulter-kh = Schulterdrücken Kurzhantel [ext, reps]
+seitheben = Seitheben [ext, reps]
+trizeps-kabel = Trizepsdrücken am Kabel [ext, reps]
 skull-crushers = Skull Crushers [ext, reps]
-trizeps-ueberkopf = Overhead Triceps Extension [ext, reps]
-seitheben-kabel = Cable Lateral Raises [ext, reps]
+trizeps-ueberkopf = Überkopf-Trizepsstrecken [ext, reps]
+seitheben-kabel = Seitheben am Kabel [ext, reps]
 
 Gym, Pull:
-kreuzheben = Deadlift [ext, reps]
-lh-rudern = Barbell Row [ext, reps]
-kh-rudern = Dumbbell Row [ext, reps, one side at a time]
-kabelrudern = Cable Row [ext, reps]
-rudern = Chest-Supported Row [ext, reps]
-latzug = Lat Pulldown [ext, reps]
+kreuzheben = Kreuzheben [ext, reps]
+lh-rudern = Langhantelrudern [ext, reps]
+kh-rudern = Kurzhantelrudern [ext, reps, einarmig/einbeinig]
+kabelrudern = Kabelrudern [ext, reps]
+rudern = Brustgestütztes Rudern [ext, reps]
+latzug = Latzug [ext, reps]
 face-pulls = Face Pulls [ext, reps]
 shrugs = Shrugs [ext, reps]
-reverse-butterfly = Reverse Pec Deck [ext, reps]
-curls-lh = Barbell Curls [ext, reps]
-curls-kh = Dumbbell Curls [ext, reps]
+reverse-butterfly = Reverse Butterfly [ext, reps]
+curls-lh = Bizepscurls Langhantel [ext, reps]
+curls-kh = Bizepscurls Kurzhantel [ext, reps]
 hammer-curls = Hammer Curls [ext, reps]
 preacher-curls = Preacher Curls [ext, reps]
-schraeg-curls = Incline Curls [ext, reps]
-handgelenk-curls = Wrist Curls [ext, reps]
+schraeg-curls = Schrägbankcurls [ext, reps]
+handgelenk-curls = Handgelenkcurls [ext, reps]
 
 Gym, Legs:
-kniebeugen = Squats [ext, reps]
-frontkniebeugen = Front Squats [ext, reps]
-beinpresse = Leg Press [ext, reps]
-rdl = Romanian Deadlift [ext, reps]
+kniebeugen = Kniebeugen [ext, reps]
+frontkniebeugen = Frontkniebeugen [ext, reps]
+beinpresse = Beinpresse [ext, reps]
+rdl = Rumänisches Kreuzheben [ext, reps]
 good-mornings = Good Mornings [ext, reps]
-ausfallschritte = Lunges [ext, reps, one side at a time]
-bulgarian = Bulgarian Split Squats [ext, reps, one side at a time]
-beinstrecker = Leg Extension [ext, reps]
-beinbeuger = Leg Curl [ext, reps]
+ausfallschritte = Ausfallschritte [ext, reps, einarmig/einbeinig]
+bulgarian = Bulgarian Split Squats [ext, reps, einarmig/einbeinig]
+beinstrecker = Beinstrecker [ext, reps]
+beinbeuger = Beinbeuger [ext, reps]
 hip-thrusts = Hip Thrusts [ext, reps]
-wadenheben = Calf Raises [ext, reps]
-adduktoren = Hip Adduction [ext, reps]
-abduktoren = Hip Abduction [ext, reps]
-beinbeuger-sitzend = Seated Leg Curl [ext, reps]
-wadenheben-sitzend = Seated Calf Raises [ext, reps]
-step-ups = Step-Ups [ext, reps, one side at a time]
+wadenheben = Wadenheben [ext, reps]
+adduktoren = Adduktoren [ext, reps]
+abduktoren = Abduktoren [ext, reps]
+beinbeuger-sitzend = Beinbeuger sitzend [ext, reps]
+wadenheben-sitzend = Wadenheben sitzend [ext, reps]
+step-ups = Step-Ups [ext, reps, einarmig/einbeinig]
 
-Gym, Other:
+Gym, Sonstiges:
 cable-crunches = Cable Crunches [ext, reps]
 
-Cardio, Other:
-laufen = Running [cardio, min]
-intervalllauf = Interval Run [cardio, min]
-laufband = Treadmill [cardio, min]
-gehen = Walking [cardio, min]
-wandern = Hiking [cardio, min]
-radfahren = Cycling [cardio, min]
-ergometer = Exercise Bike [cardio, min]
+Cardio, Sonstiges:
+laufen = Laufen [cardio, min]
+intervalllauf = Intervalllauf [cardio, min]
+laufband = Laufband [cardio, min]
+gehen = Gehen [cardio, min]
+wandern = Wandern [cardio, min]
+radfahren = Radfahren [cardio, min]
+ergometer = Fahrradergometer [cardio, min]
 spinning = Spinning [cardio, min]
-schwimmen = Swimming [cardio, min]
-rudergeraet = Rowing Machine [cardio, min]
-crosstrainer = Elliptical [cardio, min]
-treppensteiger = Stair Climber [cardio, min]
-seilspringen = Jump Rope [cardio, min]
-ski-ergometer = Ski Erg [cardio, min]
+schwimmen = Schwimmen [cardio, min]
+rudergeraet = Rudergerät [cardio, min]
+crosstrainer = Crosstrainer [cardio, min]
+treppensteiger = Treppensteiger [cardio, min]
+seilspringen = Seilspringen [cardio, min]
+ski-ergometer = Ski-Ergometer [cardio, min]
 air-bike = Air Bike [cardio, min]
-inlineskaten = Inline Skating [cardio, min]
+inlineskaten = Inlineskaten [cardio, min]
