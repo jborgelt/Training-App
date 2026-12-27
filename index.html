@@ -135,7 +135,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 05:03';
+window.APPV='27.12.2026 05:11';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -395,7 +395,7 @@ function blockEdit(id){const b=bl().find(x=>x.id===id),x=slot(id),a=act(),t=mon0
   toast('Block gelöscht. Deine Trainings bleiben erhalten.','Rückgängig',async()=>{await setBlock(id,old);if(nx)await setBlock(nx.b.id,nold);for(const d of D)await put('days/'+d.id,dayData(d));await saveCfg({deload:dl,...(was?{block:id}:{})});setTimeout(()=>{renew();fresh()},50)})}}
 
 /* Rückfrage über dem offenen Dialog, liefert die gewählte Option oder null */
-const ask=(t,p,O)=>new Promise(res=>{const D=$('ask');let r=null;D.innerHTML=`<form><h2>${esc(t)}</h2><p>${esc(p)}</p><div style="display:grid;gap:8px">${O.map((o,i)=>`<button type="button" ${i?'':'class="p"'} data-o="${i}">${esc(o[1])}</button>`).join('')}<button type="button" class="t" data-o="x">Abbrechen</button></div></form>`;
+const ask=(t,p,O,no='Abbrechen')=>new Promise(res=>{const D=$('ask');let r=null;D.innerHTML=`<form><h2>${esc(t)}</h2><p>${esc(p)}</p><div style="display:grid;gap:8px">${O.map((o,i)=>`<button type="button" ${i?'':'class="p"'} data-o="${i}">${esc(o[1])}</button>`).join('')}<button type="button" class="t" data-o="x">${no}</button></div></form>`;
  D.firstChild.onsubmit=e=>e.preventDefault();D.onclose=()=>res(r);D.onclick=e=>{const b=e.target.closest('[data-o]');if(b){r=O[b.dataset.o]?.[0]??null;D.close()}};D.showModal()});
 const wks=n=>n+(n===1?' Woche':' Wochen');
 /* Prüft Überschneidungen und fragt nach. Ergebnis: Block-Daten, gekürzte Blöcke und die neue Reihenfolge */
@@ -663,13 +663,22 @@ $('rest').onclick=()=>{const r=rest,s=Math.round((Date.now()-r.t)/1000),d=drafts
 function gSeq(d){const G=[];for(const id of order(d)){if(exs[id]?.ss&&G.length)G.at(-1).push(id);else G.push([id])}
  return G.flatMap((g,n)=>Array.from({length:Math.max(...g.map(id=>d.sets[id]?.length||0))},(_,i)=>g.filter(id=>d.sets[id]?.[i]).map(id=>({id,i,n}))).flat())}
 function gNext(d,c){const Q=gSeq(d),at=c?Q.findIndex(q=>q.id===c.id&&q.i===c.i):-1,ok=q=>!d.sets[q.id][q.i].done&&!gm.skip.includes(q.id);return Q.find((q,k)=>k>at&&ok(q))||Q.find(ok)||null}
-function openGuide(){const d=draft();audio();gm={skip:[],ph:'',over:null};const r=rest&&rest.k===cur?rest:null,Q=gSeq(d),L=r||[...Q].reverse().find(q=>d.sets[q.id][q.i].done);gm.at=gNext(d,L);
+function openGuide(){const d=draft();audio();gm={skip:[],ph:'',over:null,bw:!live(d)||!num(d.bw)};const r=rest&&rest.k===cur?rest:null,Q=gSeq(d),L=r||[...Q].reverse().find(q=>d.sets[q.id][q.i].done);gm.at=gNext(d,L);
  for(const e of document.querySelectorAll('header,main,nav'))e.inert=true;document.body.style.overflow='hidden';awake(true);guide()}
 function closeGuide(){gm=null;$('gm').hidden=true;for(const e of document.querySelectorAll('header,main,nav'))e.inert=false;document.body.style.overflow='';if(!rest?.goal||rest.rung)awake(false);show('train');tick()}
+/* Verlassen: weitermachen können, speichern oder alles verwerfen */
+async function leaveGuide(d){const n=Object.values(d.sets).flat().filter(x=>x.done).length;if(!n){closeGuide();return}
+ const s=wn=>wn===1?'1 Satz':wn+' Sätze',r=await ask('Training verlassen?',`Du hast ${s(n)} geschafft.`,[['out','Trainingsmodus verlassen, später fortsetzen'],['end','Training beenden und speichern'],['drop','Training abbrechen und verwerfen']],'Weitertrainieren');
+ if(!r||!gm)return;if(r==='out'){closeGuide();return}
+ if(r==='end'){closeGuide();$('v-train').querySelector('[data-a=finish]').click();return}
+ clearTimeout(saveT[d.id]);while(busy[d.id])await busy[d.id];const data=rec(d),k=d.day;if(d.saved&&!await put('sessions/'+d.id,null))return;
+ delete drafts[k];rest=null;keep();closeGuide();toast('Training verworfen.','Rückgängig',()=>{d.dirty=true;d.saved=false;drafts[k]=d;cur=k;keep();flush(d);show('train')})}
 const gWhat=(d,q)=>{const e=eo(dayOf(d.day),q.id),x=d.sets[q.id][q.i],v=k=>x[k]||x.g?.[k]||'',r=e.side?[v('l')&&'L '+v('l'),v('r')&&'R '+v('r')].filter(Boolean).join(' / '):v('r');return[e.load!=='none'&&v('kg')!==''?kgTxt(e,num(v('kg'))):'',r&&r+(e.unit==='sec'?' s':' Wdh.')].filter(Boolean).join(' × ')};
-function guide(){const d=draft(),g=$('gm'),Q=gSeq(d),done=Q.filter(q=>d.sets[q.id][q.i].done).length,q=gm.at;gm.ph=!q?'end':rest&&rest.k===cur?'rest':'set';gm.over=null;g.classList.remove('over');g.hidden=false;$('rest').hidden=true;
- const top=`<div class="row"><p class="g" style="font-weight:600">${done} von ${Q.length} Sätzen</p><button id="g-x">Übersicht</button></div>`,name=q&&esc(exs[q.id].name),cnt=q&&d.sets[q.id].length;
- if(gm.ph==='set'){const e=eo(dayOf(d.day),q.id),x=d.sets[q.id][q.i],u=e.unit==='sec'?'Sek.':'Wdh.',L=log(q.id,d.id).filter(norm).at(-1),f=(k,l)=>`<label>${l}<input id="g-${k}" data-g="${k}" inputmode="decimal" autocomplete="off" value="${esc(x[k])}" placeholder="${esc(x.g?.[k]||'–')}"></label>`;
+function guide(){const d=draft(),g=$('gm'),Q=gSeq(d),done=Q.filter(q=>d.sets[q.id][q.i].done).length,q=gm.at;gm.ph=gm.bw?'bw':!q?'end':rest&&rest.k===cur?'rest':'set';gm.over=null;g.classList.remove('over');g.hidden=false;$('rest').hidden=true;
+ const top=`<div class="row"><p class="g" style="font-weight:600">${done} von ${Q.length} Sätzen</p><button id="g-x">Verlassen</button></div>`,name=q&&esc(exs[q.id].name),cnt=q&&d.sets[q.id].length;
+ if(gm.ph==='bw'){const l=lastBw();g.innerHTML=`<div>${top}<div class="pb"><i style="width:0"></i></div><div class="mid"><h2>Wie viel wiegst du heute?</h2><p class="mut">Gilt für das ganze Training. Die App braucht es für das 1RM bei Klimmzügen, Dips und Co.${l?' Letztes Mal: '+nf(l)+' kg.':''}</p><div class="gi" style="--n:1"><label>Körpergewicht in kg<input id="g-bw" inputmode="decimal" autocomplete="off" value="${esc(d.bw)}" placeholder="z. B. 75"></label></div></div>
+  <button class="p go" id="g-bwok">Los geht’s</button><div class="row" style="justify-content:center"><button class="t" id="g-bwno">Ohne Angabe starten</button></div></div>`}
+ else if(gm.ph==='set'){const e=eo(dayOf(d.day),q.id),x=d.sets[q.id][q.i],u=e.unit==='sec'?'Sek.':'Wdh.',L=log(q.id,d.id).filter(norm).at(-1),f=(k,l)=>`<label>${l}<input id="g-${k}" data-g="${k}" inputmode="decimal" autocomplete="off" value="${esc(x[k])}" placeholder="${esc(x.g?.[k]||'–')}"></label>`;
   g.innerHTML=`<div>${top}<div class="pb"><i style="width:${done/Q.length*100}%"></i></div><div class="mid"><p class="link" style="font-size:17px">Satz ${q.i+1} von ${cnt}${e.ss?', Supersatz':''}</p><h2>${name}</h2>${e.target?`<p>${e.wk?'Woche '+e.wk:'Ziel'}: ${esc(e.target)}</p>`:''}${L?`<p class="mut">${week(L.s.date)}: ${esc(short(L.it))}</p>`:''}
   ${['plus','minus'].includes(e.load)&&!num(d.bw)?`<label>Dein Körpergewicht (kg)<input id="g-bw" inputmode="decimal" autocomplete="off" placeholder="z. B. 75"></label>`:''}
   <div class="gi" style="--n:${(e.load!=='none')+(e.side?2:1)}">${e.load!=='none'?f('kg',e.load==='ext'?'kg':e.load==='plus'?'+ kg':'Hilfe kg'):''}${e.side?f('l',u+' L')+f('r',u+' R'):f('r',u)}</div></div>
@@ -682,7 +691,9 @@ function guide(){const d=draft(),g=$('gm'),Q=gSeq(d),done=Q.filter(q=>d.sets[q.i
   g.innerHTML=`<div>${top}<div class="pb"><i style="width:${done/Q.length*100}%"></i></div><div class="mid"><h2>${sk.length?'Fast fertig':'Alle Sätze geschafft'}</h2><p>${done} Sätze${m?' in '+(m>=60?Math.floor(m/60)+' Std. '+m%60+' Min.':m+' Min.'):''}</p>${sk.length?`<p>Übersprungen: ${sk.map(i=>esc(exs[i].name)).join(', ')}</p><button id="g-re">Übersprungene nachholen</button>`:''}</div><button class="p go" id="g-end">Training beenden</button></div>`}}
 $('gm').addEventListener('input',e=>{const d=draft(),k=e.target.dataset.g;if(k){d.sets[gm.at.id][gm.at.i][k]=e.target.value;d.u=Date.now();keep()}if(e.target.id==='g-bw'){d.bw=e.target.value;live(d)?touch(d):keep()}});
 $('gm').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!id)return;const d=draft(),q=gm.at;
- if(id==='g-x')closeGuide();
+ if(id==='g-x'){leaveGuide(d);return}
+ if(id==='g-bwok'){const v=num(d.bw);if(!v||v<20||v>300){toast('Trag dein Körpergewicht in kg ein.');$('g-bw').focus();return}gm.bw=false;if(isDel(d.date||today()))renew();guide()}
+ if(id==='g-bwno'){d.bw='';keep();gm.bw=false;guide()}
  if(id==='g-ok'){const miss=markDone(d,q.id,q.i);if(miss){$('g-'+miss)?.focus();return}touch(d);const n=gNext(d,q),me=gSeq(d).find(z=>z.id===q.id&&z.i===q.i);if(!n||(n.id!==q.id&&n.i===q.i&&n.n===me.n))rest=null;gm.at=n;guide();tick()}
  if(id==='g-go'){const s=Math.round((Date.now()-rest.t)/1000),x=drafts[rest.k]?.sets[rest.id]?.[rest.i];if(x?.done&&s>0){x.p=s;touch(d)}rest=null;audio();guide();tick()}
  if(id==='g-30'){const s=Math.floor((Date.now()-rest.t)/1000);rest.goal=Math.max(rest.goal,s)+30;rest.rung=false;ls.set('rest',rest);tick()}
