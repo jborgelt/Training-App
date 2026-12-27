@@ -136,7 +136,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 05:56';
+window.APPV='NEU';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -326,26 +326,40 @@ function calSheet(keep){const D=$('dlg'),top=keep?D.scrollTop:0,t=mon0(),S=sched
  for(let w=addW(t,-calB);w<end;w=addW(w,1)){const k=ymd(w),x=S.find(y=>y.start<=w&&w<y.end),su=new Date(w.getFullYear(),w.getMonth(),w.getDate()+6),m=su.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),dl=isDel(k);
   if(m!==mo){H+=`<p><b>${m}</b></p>`;mo=m}
   if(x&&x.b.id!==lb)H+=`<p class="cbn" style="--c:${colr(x)}"><i></i>${esc(x.b.name)}, ${wks(tAll(x))}</p>`;else if(!x&&lb&&w<addW(t,16))H+='<p class="mut">Nichts geplant</p>';lb=x?x.b.id:null;
-  H+=`<button type="button" class="cw ${x?'':'free'} ${dl?'dl':''} ${w<t?'past':+w===+t?'now':''}" data-wk="${k}" ${x?`style="--c:${colr(x)}"`:''} aria-label="Woche ab ${dm(k)}${x?', '+esc(x.b.name):''}${dl?', Deload':''}">${Array.from({length:7},(_,i)=>{const d=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i));return`<span class="${tr.has(d)?'x':''} ${d===td?'t':''}">${+d.slice(8)}</span>`}).join('')}<b>${dl?'Deload':x?'Wo. '+tIdx(x,w):''}</b></button>`}
- const f=form(`<div class="row"><h2 class="g">Kalender</h2><button type="button" data-x>Schließen</button></div><p>Tippe auf eine Woche, um dort einen Deload zu setzen oder zu entfernen.</p>
+  H+=`<button type="button" class="cw ${x?'':'free'} ${dl?'dl':''} ${w<t?'past':+w===+t?'now':''}" data-wk="${k}" ${x?`style="--c:${colr(x)}"`:''} aria-label="Woche ab ${dm(k)}${x?', '+esc(x.b.name):''}${dl?', Deload':''}">${Array.from({length:7},(_,i)=>{const d=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i));return`<span data-d="${d}" class="${tr.has(d)?'x':''} ${d===td?'t':''}">${+d.slice(8)}</span>`}).join('')}<b>${dl?'Deload':x?'Wo. '+tIdx(x,w):''}</b></button>`}
+ const f=form(`<div class="row"><h2 class="g">Kalender</h2><button type="button" data-x>Schließen</button></div><p>Tippe auf einen Tag, um den Plan anzusehen, ein Training nachzutragen oder einen Deload zu setzen.</p>
  <div class="cal"><button type="button" class="t" id="cal-b">Frühere Wochen zeigen</button><div class="cwh">${['Mo','Di','Mi','Do','Fr','Sa','So',''].map(d=>`<span>${d}</span>`).join('')}</div>${H}</div>
  <p class="mut">Gefüllter Kreis: Training eingetragen. Gestrichelt: Deload. Dicker Rahmen: diese Woche.</p>
  <h3>Deload-Vorschläge</h3><div class="two"><label>Last (%)<input id="dl-kg" inputmode="numeric" value="${dk()}"></label><label>Sätze (%)<input id="dl-s" inputmode="numeric" value="${ds()}"></label></div>
  <button type="button" id="cal-s">Saisonplan</button>`,()=>{});
  D.scrollTop=top;$('cal-b').onclick=()=>{calB+=12;calSheet()};$('cal-s').onclick=blockSheet;
  const pc=(i,d)=>Math.min(100,Math.max(10,Math.round(num($(i).value)||d)));for(const i of['dl-kg','dl-s'])$(i).onchange=async()=>{const old=cfg;if(!await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50)}))cfg=old;$(i).value=i==='dl-kg'?dk():ds();renew();show(view,true)};
- for(const b of f.querySelectorAll('[data-wk]'))b.onclick=async()=>{if(await weekDel(b.dataset.wk)){renew();show(view,true);calSheet(true)}}}
+ for(const b of f.querySelectorAll('[data-wk]'))b.onclick=async e=>{if(await weekDel(b.dataset.wk,e.target.closest('[data-d]')?.dataset.d)){renew();show(view,true);calSheet(true)}}}
 /* Deload in einer Woche setzen, einschieben oder entfernen */
-async function weekDel(k){const w=monday(k),t=mon0(),x=sched().find(y=>y.start<=w&&w<y.end),S=sched(),past=w<t,n=x&&esc(x.b.name)&&x.b.name,i=x?wkDiff(w,x.start):-1,more=x&&S.some(y=>y.start>=x.end),nach=more?', spätere Blöcke rücken bei Bedarf nach':'',ti=`Woche ab ${dm(k)}`,bis=d=>dm(ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)));
+async function weekDel(k,day){const w=monday(k),t=mon0(),x=sched().find(y=>y.start<=w&&w<y.end),S=sched(),past=w<t,n=x&&esc(x.b.name)&&x.b.name,i=x?wkDiff(w,x.start):-1,more=x&&S.some(y=>y.start>=x.end),nach=more?', spätere Blöcke rücken bei Bedarf nach':'',ti=`Woche ab ${dm(k)}`,bis=d=>dm(ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)));
+ const pb=x?x.b.id:act(),T=sess.filter(z=>z.date===day),yes=ymd(new Date(Date.now()-864e5)),E=[['view',x?'Plan dieser Woche ansehen':`Plan von „${bl().find(b=>b.id===pb).name}“ ansehen`],...(T.length?[['tr',`Training vom ${dm(day)} ansehen`]]:[]),...((day||k)<=yes?[['bf',`Training ${day?'vom '+dm(day)+' ':''}nachtragen`]]:[])];
+ /* Ansehen und Nachtragen gibt es immer, darunter die Deload-Optionen der Woche */
+ const menu=async(p,O)=>{const r=await ask(day?new Date(...day.split('-').map((v,i)=>i===1?v-1:+v)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):ti,p,[...E,...O]);if(r==='view')planView(pb,w);else if(r==='tr')trainView(day);else if(r==='bf')bfSheet(day||k);else return r;return null};
  const abs=on=>saveCfg({deload:on?[...new Set([...(cfg.deload||[]),k])]:(cfg.deload||[]).filter(z=>z!==k)});
- if(autoDel(k)){if(past){toast('Dieser Deload ist schon vorbei.');return false}const r=await ask(ti,`Geplanter Deload am Ende von „${n}“.`,[['later',`Eine Woche später, „${n}“ bekommt eine Trainingswoche mehr`],['off',`Deload streichen${more?', spätere Blöcke rücken bei Bedarf vor':''}`]]);
+ if(autoDel(k)){const r=await menu(`Geplanter Deload am Ende von „${n}“.`,past?[]:[['later',`Eine Woche später, „${n}“ bekommt eine Trainingswoche mehr`],['off',`Deload streichen${more?', spätere Blöcke rücken bei Bedarf vor':''}`]]);
   return r==='later'?setBlock(x.b.id,{weeks:x.b.weeks+1}):r==='off'?setBlock(x.b.id,{del:false}):false}
  if(isDel(k)){const inn=x&&(x.b.dl||[]).includes(i),O=[['train',x?'Wieder normale Trainingswoche':'Deload entfernen']];if(inn&&!past&&x.b.weeks>1)O.push(['cut',`Woche ganz streichen, „${n}“ endet eine Woche früher`]);
-  const r=await ask(ti,x?`Deload in „${n}“.`:'Hier ist ein Deload eingetragen.',O);if(!r)return false;if((cfg.deload||[]).includes(k)&&!await abs(false))return false;
+  const r=await menu(x?`Deload in „${n}“.`:'Hier ist ein Deload eingetragen.',O);if(!r)return false;if((cfg.deload||[]).includes(k)&&!await abs(false))return false;
   return!inn?true:r==='cut'?setBlock(x.b.id,{weeks:x.b.weeks-1,dl:x.b.dl.filter(z=>z!==i).map(z=>z>i?z-1:z)}):setBlock(x.b.id,{dl:x.b.dl.filter(z=>z!==i)})}
- if(!x||past){const r=await ask(ti,past?'Diese Woche ist schon vorbei.':'Hier ist kein Block geplant.',[...(past?[['bf','Training nachtragen']]:[]),['on',past?'Nachträglich als Deload markieren':'Deload setzen']]);if(r==='bf'){bfSheet(k);return false}return r?abs(true):false}
- const r=await ask(ti,`Das ist Woche ${tIdx(x,w)} von ${tAll(x)} in „${n}“.`,[['ins',`Deload einschieben: „${n}“ geht dann bis ${bis(addW(x.end,1))} statt ${bis(x.end)}${nach}`],['rep',`Deload statt Training: Ende bleibt am ${bis(x.end)}`]]);if(!r)return false;
+ if(!x||past){const r=await menu(x?`Woche ${tIdx(x,w)} von ${tAll(x)} in „${n}“.`:'Hier ist kein Block geplant.',[['on',past?'Nachträglich als Deload markieren':'Deload setzen']]);return r?abs(true):false}
+ const r=await menu(`Woche ${tIdx(x,w)} von ${tAll(x)} in „${n}“.`,[['ins',`Deload einschieben: „${n}“ geht dann bis ${bis(addW(x.end,1))} statt ${bis(x.end)}${nach}`],['rep',`Deload statt Training: Ende bleibt am ${bis(x.end)}`]]);if(!r)return false;
  const dl=x.b.dl||[];return r==='ins'?setBlock(x.b.id,{weeks:x.b.weeks+1,dl:[...dl.map(z=>z>=i?z+1:z),i]}):setBlock(x.b.id,{dl:[...dl,i]})}
+/* Plan einer Woche nur ansehen */
+function planView(id,w){const b=bl().find(z=>z.id===id),x=slot(id),inn=x&&x.start<=w&&w<x.end,wk=inn?tIdx(x,w):wkOf(id),D=inBlock(id),dl=isDel(ymd(w)),su=new Date(w.getFullYear(),w.getMonth(),w.getDate()+6);
+ const line=(d,i)=>{const o=rawOpt(d,i,true),n=Math.min(wk,o.weeks?.length||0),t=n&&o.weeks[n-1]||'',s=setsOf(t.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets)),r=o.rest||cfg.rest;return`<div class="li"><span>${esc(exs[i].name)}${r?`<br><span class="mut">Pause ${ms(r)}</span>`:''}</span><span>${t?esc(t):s+(s===1?' Satz':' Sätze')+(o.target?'<br>'+esc(o.target):'')}</span></div>`};
+ const f=form(`<h2>${esc(b.name)}</h2><p>${inn?(dl?'Deload-Woche':`Woche ${wk} von ${tAll(x)}`)+', ':''}${dm(ymd(w))} bis ${dm(ymd(su),1)}</p>${dl?`<p class="mut">Im Training schlägt die App ${dk()} % der Last und ${ds()} % der Sätze vor.</p>`:''}
+ ${inn?`<div class="row"><button type="button" class="g" id="pv-a" ${+w>+x.start?'':'disabled'}>Woche davor</button><button type="button" class="g" id="pv-b" ${addW(w,1)<x.end?'':'disabled'}>Woche danach</button></div>`:''}
+ ${D.map(d=>`<div><h3>${esc(d.name)}</h3>${d.ex.filter(i=>exs[i]).map(i=>line(d,i)).join('')||'<p class="mut">Noch keine Übungen</p>'}</div>`).join('')||'<p>Dieser Block hat noch keinen Plan.</p>'}
+ <div class="row"><button type="button" class="p g" id="pv-c">Zurück zum Kalender</button><button type="button" id="pv-e">Plan bearbeiten</button></div>`,()=>{});
+ $('pv-c').onclick=()=>calSheet();$('pv-e').onclick=()=>planBlock(id);if(inn){$('pv-a').onclick=()=>planView(id,addW(w,-1));$('pv-b').onclick=()=>planView(id,addW(w,1))}}
+function trainView(day){const L=sess.filter(z=>z.date===day);form(`<h2>Training vom ${dm(day,1)}</h2>${L.map(s=>`<div><h3>${esc(s.dayName)}</h3>${s.bw?`<p class="mut">Körpergewicht ${nf(s.bw)} kg</p>`:''}${(s.items||[]).map(it=>`<div class="li"><span>${esc(it.name)}${it.note?`<br><span class="mut">${esc(it.note)}</span>`:''}</span><span>${it.sets.map(z=>esc(setTxt(it,z))).join('<br>')}</span></div>`).join('')}</div>`).join('')}
+ <div class="row"><button type="button" class="p g" id="tv-c">Zurück zum Kalender</button><button type="button" id="tv-h">Ändern</button></div>`,()=>{});
+ $('tv-c').onclick=()=>calSheet();$('tv-h').onclick=()=>{$('dlg').close();show('hist');const e=document.querySelector(`#v-hist [data-s="${CSS.escape(L[0].id)}"]`);if(e){e.open=true;e.scrollIntoView({block:'start'})}}}
 async function useBlock(id){if(!await saveCfg({block:id,skip:''}))return false;vw=null;setDays();cur=days[0]?.id||null;vb=pd=null;edit=false;ls.set('cur',cur);return true}
 /* Offene Trainings abschließen: abgehakte Sätze sind gespeichert, nur der Entwurf fällt weg */
 async function settle(D){for(const k of Object.keys(drafts)){const d=drafts[k];if(D&&!D.includes(k))continue;if(d.edit&&!d.dirty){delete drafts[k];continue}if(!live(d)){if(D)delete drafts[k];continue}if(!await flush(d))return false;delete drafts[k];if(rest?.k===k)rest=null}
