@@ -24,7 +24,7 @@ Regeln:
 - Nutze wenn möglich die Übungs-IDs aus der Liste unten, genau so geschrieben. Jede Übung höchstens einmal pro Tag.
 - Fehlt eine Übung, lege sie in "ex" mit eigener ID an (nur Kleinbuchstaben, Zahlen, Bindestrich). Sonst lass "ex" leer: {}.
 - load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht; "cardio" = Laufen, Rad, Schwimmen usw. mit Strecke und Zeit.
-- unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other. m = beanspruchte Muskeln als Kürzel, Hauptmuskeln/Nebenmuskeln: c Brust, s Schultern, r Hintere Schulter, l Lat, u Oberer Rücken, w Unterer Rücken, b Bizeps, t Trizeps, f Unterarme, a Bauch, g Gesäß, q Quadrizeps, h Beinbeuger, d Adduktoren, k Waden.
+- unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other. m = beanspruchte Muskeln als Kürzel, Hauptmuskeln/Nebenmuskeln: c Brust, s Schulter vorn und seitlich, r Hintere Schulter, o Rotatoren, l Lat, n Oberer Trapez, u Mittlerer und unterer Trapez, w Unterer Rücken, b Bizeps, t Trizeps, f Unterarme, a Bauch, g Gesäß, q Quadrizeps, h Beinbeuger, d Adduktoren, k Waden.
 - sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen.
 - weekday ist optional: 1 = Montag bis 7 = Sonntag, mehrere als Liste, z. B. [1, 4]. Lass zwischen schweren Tagen für dieselben Muskeln mindestens einen Tag frei.
 - rest: geplante Pause nach jedem Satz in Sekunden, z. B. 180.
