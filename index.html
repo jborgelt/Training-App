@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Trainingstracker</title>
-<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Blöcke mit Dauer und Deload-Wochen als Saison (Mikro-, Meso- und Makrozyklus), wählt aus einem Katalog mit Gym- und Calisthenics-Übungen und speichert Trainingspläne und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
+<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Blöcke mit Dauer und Deload-Wochen als Saison (Mikro-, Meso- und Makrozyklus), wählt aus einem Katalog mit Gym- und Calisthenics-Übungen speichert Trainingspläne und erstellt sie mit einer KI und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest?2"><link rel="apple-touch-icon" href="icon2-180.png"><link rel="icon" href="icon2-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Training"><meta name="theme-color" content="#c92a1c">
@@ -118,7 +118,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 04:29';
+window.APPV='27.12.2026 04:41';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -341,11 +341,11 @@ function blockEdit(id){const b=bl().find(x=>x.id===id),x=slot(id),a=act(),t=mon0
  form(`<h2>${esc(b.name)}</h2><label>Name<input id="bl-name" value="${esc(b.name)}"></label>
  ${past?`<p>Dieser Block ist geschafft: ${span(x)}.</p>`:durHtml(id)}
  <div class="row"><button class="p g">Speichern</button><button type="button" id="be-back">Zurück</button></div>
- <div class="row"><button type="button" id="be-plan">Plan bearbeiten</button>${id===a?'':'<button type="button" id="be-use">Jetzt aktivieren</button>'}${fi>0?'<button type="button" id="be-up">Früher einplanen</button>':''}${fi>=0&&fi<F.length-1?'<button type="button" id="be-dn">Später einplanen</button>':''}</div>
+ <div class="row"><button type="button" id="be-plan">Plan bearbeiten</button><button type="button" id="be-load">Plan laden</button>${id===a?'':'<button type="button" id="be-use">Jetzt aktivieren</button>'}${fi>0?'<button type="button" id="be-up">Früher einplanen</button>':''}${fi>=0&&fi<F.length-1?'<button type="button" id="be-dn">Später einplanen</button>':''}</div>
  ${bl().length>1||inBlock(id).length?'<button type="button" class="t" id="be-del">Block löschen</button>':''}`,async()=>{const p=past?{}:durRead(),name=$('bl-name').value.trim()||b.name;
   if(p.weeks){const F=await fit(id,name,p);if(!F||!await commit(id,{name},F))return}
   else{if(x&&p.weeks===0&&!await unchain(id))return;if(!await setBlock(id,{name,...p})||!await pin())return}renew();show(view,true);blockSheet()});
- if(!past)durSync();$('be-back').onclick=blockSheet;$('be-plan').onclick=()=>planBlock(id);
+ if(!past)durSync();$('be-back').onclick=blockSheet;$('be-load').onclick=()=>planSheet(id);$('be-plan').onclick=()=>planBlock(id);
  if($('be-use'))$('be-use').onclick=async()=>{if(!await settle()||!await useBlock(id))return;renew();$('dlg').close();show('train')};
  const mv=async d=>{const G=F.map(y=>y.b),P=G.map(y=>y.pos),s0=ymd(F[0].start);[G[fi],G[fi+d]]=[G[fi+d],G[fi]];for(let i=0;i<G.length;i++)if(!await setBlock(G[i].id,{pos:P[i],start:i?'':s0}))return;renew();blockSheet()};
  if($('be-up'))$('be-up').onclick=()=>mv(-1);if($('be-dn'))$('be-dn').onclick=()=>mv(1);
@@ -379,14 +379,31 @@ async function commit(id,p,F){const S=sched(),i=S.findIndex(y=>y.b.id===id),n=i>
  if(F.ord){const L=[...bl().filter(b=>!F.ord.includes(b.id)).map(b=>b.id),...F.ord];for(let k=0;k<L.length;k++)if(bl().find(b=>b.id===L[k]).pos!==k+1&&!await setBlock(L[k],{pos:k+1}))return false}
  return pin()}
 
+/* Kompletten Plan in einen vorhandenen Block laden: aus einem anderen Block oder aus einer Datei */
+function planSheet(id){const B=bl().filter(b=>b.id!==id&&inBlock(b.id).length),n=esc(bl().find(b=>b.id===id).name);
+ const f=form(`<h2>Plan laden</h2><p>Woher soll der Plan für „${n}“ kommen?</p>${B.length?`<div><p class="mut">Aus einem anderen Block</p>${B.map(b=>`<button type="button" class="pick" data-from="${esc(b.id)}"><span>${esc(b.name)}<br><span class="mut" style="font-weight:400">${inBlock(b.id).map(d=>esc(d.name)).join(', ')}</span></span><b>Laden</b></button>`).join('')}</div>`:''}
+ <button type="button" class="p" id="ps-file">Datei vom Handy laden</button><button type="button" id="ps-ki">Mit KI erstellen</button><button type="button" data-x>Abbrechen</button>`,()=>{});
+ for(const b of f.querySelectorAll('[data-from]'))b.onclick=()=>fillBlock(id,inBlock(b.dataset.from));
+ $('ps-ki').onclick=()=>kiSheet({into:id});
+ $('ps-file').onclick=()=>{pend={into:id};$('dlg').close();$('planf').click()}}
+async function fillBlock(id,L,note=''){const old=inBlock(id).map(d=>({id:d.id,data:dayData(d)})),name=bl().find(b=>b.id===id).name;let add=false;
+ if(old.some(o=>o.data.ex.length)){const r=await ask('Plan ersetzen?',`„${name}“ hat schon ${old.length} ${old.length===1?'Tag':'Tage'} im Plan. Deine eingetragenen Trainings bleiben in jedem Fall erhalten.`,[['new','Alten Plan ersetzen'],['add','Neue Tage anhängen']]);if(!r)return false;add=r==='add'}
+ if(!add&&!await settle(old.map(o=>o.id)))return;
+ /* Vorhandene Tage weiterverwenden, damit alte Trainings änderbar bleiben */
+ const neu=[],p0=add?max(old.map(o=>o.data.pos))??0:0;
+ for(let i=0;i<L.length;i++){const o=add?null:old[i],x={id:o?.id||uid(),block:id,name:L[i].name,short:L[i].short||'',pos:p0+i+1,ex:[...L[i].ex],opt:{...L[i].opt}};if(!await put('days/'+x.id,dayData(x)))return;if(!o)neu.push(x.id);allDays=[...allDays.filter(d=>d.id!==x.id),x]}
+ if(!add)for(const o of old.slice(L.length)){if(!await put('days/'+o.id,null))return;allDays=allDays.filter(d=>d.id!==o.id)}
+ planBlock(id);toast('Plan in „'+name+'“ geladen.'+note,'Rückgängig',async()=>{for(const k of neu){delete drafts[k];await put('days/'+k,null);allDays=allDays.filter(d=>d.id!==k)}for(const o of old){await put('days/'+o.id,o.data);allDays=[...allDays.filter(d=>d.id!==o.id),{...o.data,id:o.id,ex:[...o.data.ex]}]}renew();planBlock(id)});return true}
+
 let pend=null;
 async function placeBlock(id,copyEdit){if(!await pin())return false;const x=slot(id);
  if(x&&x.start>mon0()){vw=id;setDays();cur=days[0]?.id||null;edit=copyEdit}else{if(!await useBlock(id))return false;edit=copyEdit}renew();return true}
 async function firstBlock(){return blocks.length?true:setBlock('b1',{name:'Block 1',pos:1})}
 function newBlock(){const B=bl(),a=act(),dn=nextName();form(`<h2>Neuer Block</h2><label>Name<input id="nb-name" value="${dn}"></label>${durHtml(null)}
- <label>Plan<select id="nb-plan"><option value="">Neu anlegen</option><option value="copy">Jetzigen Plan kopieren und anpassen</option><option value="file">Aus Datei laden</option></select></label>
+ <label>Plan<select id="nb-plan"><option value="">Neu anlegen</option><option value="copy">Jetzigen Plan kopieren und anpassen</option><option value="file">Aus Datei laden</option><option value="ki">Mit KI erstellen</option></select></label>
  <p class="mut">Alte Blöcke bleiben gespeichert. Übungen, die du wieder verwendest, behalten ihren Verlauf.</p>
  <div class="row"><button class="p g" id="nb-ok">Block anlegen</button><button type="button" id="nb-back">Zurück</button></div>`,async()=>{const how=$('nb-plan').value,name=$('nb-name').value.trim()||dn,d=durRead();
+  if(how==='ki'){ki.weeks=d.weeks||ki.weeks;kiSheet({...d,name:name===dn?'':name});return}
   if(how==='file'){pend={...d,name:name===dn?'':name};$('dlg').close();$('planf').click();return}
   const id=uid(),src=how==='copy'?inBlock(a):[],F=await fit(id,name,d);if(!F)return;$('nb-ok').disabled=true;
   if(!await firstBlock()||!await commit(id,{name},F))return;
@@ -427,8 +444,8 @@ const target=e=>Math.max(1,+e.sets||3);
 function draft(){if(!cur)return null;let d=drafts[cur];
  if(!d)d=drafts[cur]={id:uid(),day:cur,date:null,t:0,bw:inp(lastBw()),sets:{},notes:{}};
  for(const id of dayOf(cur)?.ex||[])if(exs[id]&&!d.sets[id]){
-  const G=log(id,d.id),l=d.edit?null:(G.filter(norm).at(-1)||G.at(-1))?.it.sets||[],dl=isDel(d.date||today()),n=l?Math.max(target(exs[id]),l.length):0;
-  d.sets[id]=Array.from({length:dl?Math.ceil(n*ds()/100):n},(_,i)=>{const p=l[i]||l.at(-1);return ghost({kg:dl?lighter(exs[id],num(d.bw),p?.kg):inp(p?.kg),r:inp(p?.r),l:inp(p?.l)})})}
+  const G=log(id,d.id),l=d.edit?null:(G.filter(norm).at(-1)||G.at(-1))?.it.sets||[],dl=isDel(d.date||today()),dy=dayOf(cur),e=eo(dy,id),W=plan1(e),same=G.at(-1)&&blockOf(G.at(-1).s)===(dy.block||'b1')&&!e.wk,n=l?(same?Math.max(target(e),l.length):target(e)):0;
+  d.sets[id]=Array.from({length:dl?Math.ceil(n*ds()/100):n},(_,i)=>{const p=l[i]||l.at(-1);const kg=W.kg??inp(p?.kg);return ghost({kg:dl?lighter(exs[id],num(d.bw),kg):kg,r:W.r??inp(p?.r),l:W.r??inp(p?.l)})})}
  return d}
 const live=d=>Object.values(d?.sets||{}).some(a=>a.some(x=>x.done));
 
@@ -450,18 +467,18 @@ function info(id,d){const e=exs[id]||d.old?.[id];if(!e)return'';const bw=num(d.b
  if(L&&!d.edit&&!isDel(d.date||today())){const S=(d.sets[id]||[]).filter(x=>x.done).map(x=>({kg:num(x.kg),r:num(x.r),l:num(x.l)}));
   if(S.length){const a=avg({it:{...e,sets:S},s:{bw}},'vol'),b=avg(L,'vol');if(a!=null&&b&&e.load===L.it.load&&e.unit===L.it.unit){const q=Math.round(a/b*100);out.push(q>100?`<p class="up">▲ ${q-100} % mehr Volumen als letztes Mal</p>`:`<p class="mut">${q} % vom Volumen des letzten Mals</p>`)}}}
  return out.join('')}
-function card(id,d){const e=exs[id]||d.old?.[id];if(!e)return'';const S=d.sets[id]||[],n=(e.load!=='none')+(e.side?2:1),u=e.unit==='sec'?'Sek.':'Wdh.';
+function card(id,d){const e=exs[id]?eo(dayOf(d.day),id):d.old?.[id];if(!e)return'';const S=d.sets[id]||[],n=(e.load!=='none')+(e.side?2:1),u=e.unit==='sec'?'Sek.':'Wdh.';
  const f=(k,i,x,l)=>`<input id="i-${esc(id)}-${i}-${k}" data-k="${k}" data-i="${i}" inputmode="decimal" autocomplete="off" aria-label="Satz ${i+1} ${l}${x.g?.[k]?', letztes Mal '+esc(x.g[k]):''}" value="${esc(x[k])}" placeholder="${esc(x.g?.[k]||'–')}">`;
  const kl=e.load==='ext'?'kg':e.load==='plus'?'+ kg':'Hilfe kg';
  return`<article class="ex" data-ex="${esc(id)}" style="--n:${n}">${e.ss?'<p class="link">Supersatz mit der Übung darüber</p>':''}
- <div class="hd"><div class="g"><h3>${esc(e.name)}</h3>${e.target?`<p class="mut">Ziel: ${esc(e.target)}</p>`:''}</div><button class="t" data-a="chart">Verlauf</button></div>
+ <div class="hd"><div class="g"><h3>${esc(e.name)}</h3>${e.target?`<p class="mut">${e.wk?'Woche '+e.wk:'Ziel'}: ${esc(e.target)}</p>`:''}</div><button class="t" data-a="chart">Verlauf</button></div>
  <div class="inf">${info(id,d)}</div>
  <div class="st h"><span></span>${e.load!=='none'?`<span>${kl}</span>`:''}${e.side?`<span>${u} L</span><span>${u} R</span>`:`<span>${u}</span>`}<span></span></div>
  ${S.map((x,i)=>`<div class="st ${x.done?'ok':''}"><span class="mut">${i+1}</span>${e.load!=='none'?f('kg',i,x,kl):''}${e.side?f('l',i,x,u+' links')+f('r',i,x,u+' rechts'):f('r',i,x,u)}<button class="ck" data-a="done" data-i="${i}" aria-pressed="${x.done}" aria-label="Satz ${i+1} geschafft">${TICK}</button></div>`).join('')}
  <div class="row" style="margin-top:8px"><button class="t" data-a="add">Satz dazu</button><button class="t" data-a="less" ${S.length?'':'disabled'}>Satz weg</button><button class="t" data-a="note">Notiz</button></div>
  <input id="n-${esc(id)}" data-note aria-label="Notiz" placeholder="Notiz, z. B. Griff oder Band" value="${esc(d.notes[id])}" ${d.notes[id]?'':'hidden'}></article>`}
 function train(){const v=$('v-train');head();
- if(!cur){v.innerHTML=got.days?due()+'<h2>Erstell deinen Trainingsplan</h2><p style="margin:10px 0 16px">Wähl, wie viele Trainingstage dein Plan hat. Danach suchst du für jeden Tag die Übungen aus.</p><div class="seg" id="nd">'+[1,2,3,4,5,6].map(n=>`<button data-a="ndays" data-n="${n}" aria-pressed="${n===nDays}" aria-label="${n} ${n>1?'Tage':'Tag'}" style="min-width:48px">${n}</button>`).join('')+'</div><div class="row"><button class="p" data-a="mkplan">Plan erstellen</button><button data-a="planload">Plan laden</button></div>':'';return}
+ if(!cur){v.innerHTML=got.days?due()+'<h2>Erstell deinen Trainingsplan</h2><p style="margin:10px 0 16px">Wähl, wie viele Trainingstage dein Plan hat. Danach suchst du für jeden Tag die Übungen aus.</p><div class="seg" id="nd">'+[1,2,3,4,5,6].map(n=>`<button data-a="ndays" data-n="${n}" aria-pressed="${n===nDays}" aria-label="${n} ${n>1?'Tage':'Tag'}" style="min-width:48px">${n}</button>`).join('')+'</div><div class="row"><button class="p" data-a="mkplan">Plan erstellen</button><button data-a="planload">Plan laden</button><button data-a="ki">Mit KI erstellen</button></div>':'';return}
  if(edit)return editor();
  const d=draft();
  v.innerHTML=`${d.edit?'':due()}${d.edit?`<p style="margin-bottom:12px"><b>Du änderst das Training vom ${dm(d.date,1)}</b></p>`:''}<div class="top"><label>Körpergewicht (kg)<input id="bw" inputmode="decimal" autocomplete="off" value="${esc(d.bw)}" placeholder="z. B. 75"></label><label>Datum<input id="date" type="date" value="${esc(d.date||today())}"></label></div>
@@ -471,15 +488,22 @@ function train(){const v=$('v-train');head();
 function editor(){const day=dayOf(cur),L=day.ex.filter(i=>exs[i]);
  $('v-train').innerHTML=`${due()}<div class="row" style="margin-bottom:14px"><h2 class="g">Plan ändern</h2><button class="p" data-a="editok">Fertig</button></div>
  <label>Name des Tages<input id="dayname" value="${esc(day.name)}"></label>
- <div id="list" style="margin-top:14px">${!L.length?'<p style="padding:8px 0">Noch keine Übungen an diesem Tag.</p>':L.map((id,i)=>`<div class="ed" data-ex="${esc(id)}"><button class="grip" aria-label="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" width="22" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button><button class="nm" data-a="exedit">${esc(exs[id].name)}<br><span class="mut" style="font-weight:400">${exs[id].load==='ext'?'Gym':'Calisthenics'}, ${target(exs[id])} Sätze${exs[id].side?', einarmig':''}${exs[id].ss?', Supersatz':''}</span></button><button data-a="up" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-a="down" aria-label="Nach unten" ${i<L.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>
+ <div id="list" style="margin-top:14px">${!L.length?'<p style="padding:8px 0">Noch keine Übungen an diesem Tag.</p>':L.map((id,i)=>`<div class="ed" data-ex="${esc(id)}"><button class="grip" aria-label="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" width="22" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button><button class="nm" data-a="exedit">${esc(exs[id].name)}<br><span class="mut" style="font-weight:400">${exs[id].load==='ext'?'Gym':'Calisthenics'}, ${target(eo(day,id))} Sätze${rawOpt(day,id).weeks?.length?' diese Woche':''}${exs[id].side?', einarmig':''}${exs[id].ss?', Supersatz':''}</span></button><button data-a="up" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-a="down" aria-label="Nach unten" ${i<L.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>
  <p class="mut" style="margin-top:10px">Tippe auf eine Übung, um sie zu ändern oder zu entfernen.</p>
- <div class="row" style="margin-top:14px"><button class="p" data-a="exadd">Übung hinzufügen</button><button data-a="newday">Neuer Tag</button></div>
+ <div class="row" style="margin-top:14px"><button class="p" data-a="exadd">Übung hinzufügen</button><button data-a="newday">Neuer Tag</button><button data-a="planload">Plan laden</button></div>
  <div class="row" style="margin-top:10px"><button data-a="dayl" ${days[0]===day?'disabled':''}>Tag nach vorn</button><button data-a="dayr" ${days.at(-1)===day?'disabled':''}>Tag nach hinten</button><button class="t" data-a="daydel">Tag löschen</button></div>`}
-const dayData=x=>({block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,ex:[...x.ex]});
+/* opt: Sätze, Ziel und Wochenziele je Übung gelten nur für diesen Tag, Name und Art der Übung überall */
+const setsOf=(n,d=3)=>Math.min(12,Math.max(1,Math.round(+n)||d)),cleanOpt=(o,s)=>({sets:setsOf(o?.sets,s),target:String(o?.target||'').slice(0,90),weeks:(Array.isArray(o?.weeks)?o.weeks:[]).slice(0,16).map(w=>String(w??'').slice(0,90))});
+const rawOpt=(day,id)=>day?.opt?.[id]||{sets:exs[id]?.sets,target:exs[id]?.target,weeks:[]};
+const wkOf=b=>{const x=slot(b);return x?Math.min(x.b.weeks,Math.max(1,wkDiff(mon0(),x.start)+1)):blockWeek(b)||1};
+const eo=(day,id)=>{const e=exs[id],o=rawOpt(day,id);if(!e)return e;const n=Math.min(wkOf(day?.block||'b1'),o.weeks?.length||0),w=n?o.weeks[n-1]:'';return{...e,sets:setsOf(w.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets)),target:w||o.target||'',wk:w?n:0}};
+/* „4x 2 Wdh., 8 kg Hilfe“ als Vorschlag lesen */
+const plan1=e=>{if(!e.wk)return{};const t=e.target,k=t.match(/(\d+(?:[.,]\d+)?)\s*kg/),r=t.match(/^\s*\d+\s*[x×]\s*(\d+)/);return{kg:e.load==='none'?null:k?inp(num(k[1])):e.load==='minus'&&/ohne Hilfe/i.test(t)?'0':null,r:r?.[1]}};
+const dayData=x=>({opt:Object.fromEntries(Object.entries(x.opt||{}).filter(([k])=>x.ex.includes(k))),block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,ex:[...x.ex]});
 const saveDay=x=>put('days/'+x.id,dayData(x));
 const exData=e=>({name:e.name,load:e.load,unit:e.unit,side:!!e.side,ss:!!e.ss,pct:e.pct||100,sets:+e.sets||3,target:e.target||'',formula:FORM[e.formula]?e.formula:'',cat:CATS[e.cat]?e.cat:'other'});
 
-function sheet(id,all){const e=id?exs[id]:{name:bq.trim(),load:bk==='gym'?'ext':'plus',unit:'reps',sets:3,pct:100,cat:bc},day=dayOf(cur);
+function sheet(id,all){const e=id?(all?exs[id]:{...exs[id],...rawOpt(dayOf(cur),id)}):{name:bq.trim(),load:bk==='gym'?'ext':'plus',unit:'reps',sets:3,pct:100,cat:bc},day=dayOf(cur);
  const op=(o,s)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===s?'selected':''}>${l}</option>`).join('');
  $('dlg').innerHTML=`<form id="exf"><h2>${id?'Übung ändern':'Neue Übung'}</h2>
  <div id="f-new" style="display:grid;gap:14px"><label>Name<input id="f-name" value="${esc(e.name)}"></label>
@@ -488,6 +512,9 @@ function sheet(id,all){const e=id?exs[id]:{name:bq.trim(),load:bk==='gym'?'ext':
  <label id="f-loadl">Belastung<select id="f-load">${op({plus:LOAD.plus,minus:LOAD.minus,none:LOAD.none},e.load==='ext'?'plus':e.load)}</select></label>
  <div class="two"><label>Gezählt wird in<select id="f-unit">${op({reps:'Wiederholungen',sec:'Sekunden'},e.unit)}</select></label><label>Sätze<input id="f-sets" inputmode="numeric" value="${esc(e.sets)}"></label></div>
  <label>Ziel (optional)<input id="f-target" value="${esc(e.target)}" placeholder="z. B. 3–5 Wdh."></label>
+ ${all?'':`<label>Ziele pro Woche (optional)<textarea id="f-weeks" rows="4" placeholder="Eine Zeile je Woche, z. B.
+4x 2 Wdh., 8 kg Hilfe
+5x 2 Wdh., 7 kg Hilfe">${esc((e.weeks||[]).join('\n'))}</textarea></label><p class="mut">Sätze und Ziele gelten nur für diesen Tag. Aus Zeilen wie „4x 2 Wdh., 8 kg“ werden die grauen Vorschläge der Woche.</p>`}
  <label id="f-forml">1RM-Formel<select id="f-form">${op({'':'Standard ('+FORM[cfg.formula][0]+')',epley:'Epley',brzycki:'Brzycki',berger:'Berger'},e.formula||'')}</select></label>
  <label id="f-pctl">Bewegter Anteil des Körpergewichts (%)<input id="f-pct" inputmode="numeric" value="${esc(e.pct||100)}"></label>
  <label class="c"><input type="checkbox" id="f-side" ${e.side?'checked':''}>Links und rechts getrennt zählen</label>
@@ -503,9 +530,10 @@ function sheet(id,all){const e=id?exs[id]:{name:bq.trim(),load:bk==='gym'?'ext':
  else if(id)$('f-del').onclick=async()=>{const old=[...day.ex];day.ex=day.ex.filter(i=>i!==id);const d=drafts[cur];if(d&&!d.sets[id]?.some(x=>x.done))delete d.sets[id];D.close();train();await saveDay(day);toast('Übung entfernt. Der Verlauf bleibt erhalten.','Rückgängig',()=>{day.ex=old;train();saveDay(day)})};
  $('exf').onsubmit=async ev=>{ev.preventDefault();let k=id;
   {const name=$('f-name').value.trim();if(!name){$('f-err').hidden=false;$('f-name').focus();return}
-   k=id||uid();const n=exData({name,cat:$('f-cat').value,formula:$('f-form').value,load:load(),unit:$('f-unit').value,side:$('f-side').checked,ss:$('f-ss').checked,pct:Math.min(100,Math.max(1,num($('f-pct').value)||100)),sets:Math.min(12,Math.max(1,Math.round(num($('f-sets').value)||3))),target:$('f-target').value.trim()});
+   const op={sets:setsOf(num($('f-sets').value)),target:$('f-target').value.trim(),weeks:all?[]:$('f-weeks').value.split('\n').map(s=>s.trim()).filter((s,i,a)=>s||a.slice(i).some(Boolean))},ob=id&&!all?{sets:exs[id].sets,target:exs[id].target}:op;
+   k=id||uid();const n=exData({name,cat:$('f-cat').value,formula:$('f-form').value,load:load(),unit:$('f-unit').value,side:$('f-side').checked,ss:$('f-ss').checked,pct:Math.min(100,Math.max(1,num($('f-pct').value)||100)),sets:ob.sets,target:ob.target});
    if(!await put('ex/'+k,n))return;exs[k]={...n,id:k};
-   const S=drafts[cur]?.sets[k];if(S&&!drafts[cur].edit){while(S.length<n.sets)S.push(ghost(S.at(-1)));while(S.length>n.sets&&!S.at(-1).done)S.pop();keep()}}
+   if(!all&&day){day.opt={...day.opt,[k]:cleanOpt(op)};if(id&&!await saveDay(day))return;const S=drafts[cur]?.sets[k],m=target(eo(day,k));if(S&&!drafts[cur].edit){while(S.length<m)S.push(ghost(S.at(-1)));while(S.length>m&&!S.at(-1).done)S.pop();keep()}renew()}}
   if(all){renew();D.close();lib();toast('Übung gespeichert.');return}
   if(!day.ex.includes(k)){day.ex.push(k);if(!await saveDay(day))return}
   D.close();train()};
@@ -541,7 +569,7 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
  if(a==='nextblock')newBlock();
  if(a==='laterdel'&&await setBlock(act(),{weeks:slot(act()).b.weeks+1})){renew();train();toast('Deload ist jetzt nächste Woche. Alles Weitere rückt nach.')}
  if(a==='editok'){if(vw){toast('Plan gespeichert.');vw=null;setDays();cur=days[0]?.id||null}edit=false;train();scrollTo(0,0)}
- if(a==='exedit')sheet(id);if(a==='exadd')pickSheet();if(a==='ndays'){nDays=+b.dataset.n;train()}if(a==='mkplan'){b.disabled=true;mkPlan()}if(a==='planload')$('planf').click();if(a==='newday')newDay();
+ if(a==='exedit')sheet(id);if(a==='exadd')pickSheet();if(a==='ndays'){nDays=+b.dataset.n;train()}if(a==='mkplan'){b.disabled=true;mkPlan()}if(a==='ki')kiSheet(bl().length>1||slot(shown())?{into:shown()}:null);if(a==='planload'){if(bl().some(x=>x.id!==shown()&&inBlock(x.id).length))planSheet(shown());else $('planf').click()}if(a==='newday')newDay();
  if(a==='up'||a==='down')move(id,day.ex.filter(i=>exs[i]).indexOf(id)+(a==='up'?-1:1));
  if(a==='dayl'||a==='dayr'){const i=days.indexOf(day),o=days[i+(a==='dayl'?-1:1)];[day.pos,o.pos]=[o.pos,day.pos];days.sort((x,y)=>x.pos-y.pos);train();await saveDay(day);await saveDay(o)}
  if(a==='daydel'){if(drafts[cur]&&!await settle([cur]))return;const x=dayData(day),k=day.id;if(!await put('days/'+k,null))return;allDays=allDays.filter(y=>y.id!==k);setDays();delete drafts[k];keep();cur=days[0]?.id||null;edit=!!vw;train();toast('Tag gelöscht. Dein Verlauf bleibt erhalten.','Rückgängig',()=>{put('days/'+k,x);cur=k})}
@@ -637,24 +665,92 @@ function pickSheet(){const day=dayOf(cur),D=$('dlg');bq='';D.innerHTML='<div cla
 async function saveFile(name,text,share=true){const f=new File([text],name,{type:name.endsWith('.txt')?'text/plain':'application/json'});
  if((share||/iPhone|iPad/.test(navigator.userAgent))&&navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function savePlan(share){const b=bl().find(x=>x.id===act()),D=inBlock(act());if(!D.length){toast('Leg zuerst einen Plan an.');return}
- const ids=[...new Set(D.flatMap(d=>d.ex))].filter(i=>exs[i]);
- saveFile('trainingsplan-'+(b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plan')+'.txt',JSON.stringify({app:'trainingsplan',name:b.name,days:D.map(d=>({name:d.name,short:d.short||'',ex:d.ex.filter(i=>exs[i])})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))},null,1),share)}
-async function loadPlan(file){
- const O=pend;pend=null;let P;const str=(x,n)=>typeof x==='string'?x.slice(0,n):'';
- try{P=JSON.parse(await file.text());if(P.app==='trainingstracker'){toast('Das ist eine Sicherung. Lade sie unter Info, Daten.');return}if(P.app!=='trainingsplan'||!Array.isArray(P.days)||!P.days.length||P.days.length>30)throw 0}catch{toast('Das ist kein Trainingsplan aus dieser App.');return}
+function planJson(id){const b=bl().find(x=>x.id===id),D=inBlock(id),ids=[...new Set(D.flatMap(d=>d.ex))].filter(i=>exs[i]);
+ return{app:'trainingsplan',name:b.name,...(b.weeks?{weeks:b.weeks,deload:!!b.del}:{}),days:D.map(d=>({name:d.name,short:d.short||'',ex:d.ex.filter(i=>exs[i]).map(i=>{const o=cleanOpt(rawOpt(d,i));return{id:i,sets:o.sets,target:o.target,...(o.weeks.length?{weeks:o.weeks}:{})}})})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))}}
+function savePlan(share){const b=bl().find(x=>x.id===act());if(!inBlock(act()).length){toast('Leg zuerst einen Plan an.');return}
+ saveFile('trainingsplan-'+(b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plan')+'.txt',JSON.stringify(planJson(act()),null,1),share)}
+/* Wann soll ein Plan mit Dauer starten? */
+async function when(id,name,w,del){const x=slot(id),S=sched().filter(y=>y.b.id!==id),L=S.at(-1),t=mon0();
+ if(x){if(x.b.weeks===w||x.start<=t)return{};const r=await ask('Dauer anpassen?',`Der Plan ist für ${wks(w)} gemacht, „${name}“ dauert ${wks(x.b.weeks)}.`,[['set',`Auf ${wks(w)} setzen`],['keep','So lassen']]);return!r?null:r==='keep'?{}:{weeks:w,del:!!(del||x.b.del),start:ymd(x.start)}}
+ const O=[];if(L&&L.end>t)O.push(['chain',`Direkt nach „${L.b.name}“, ab ${dm(ymd(L.end))}`]);O.push(['now','Diese Woche'],['none','Ohne feste Dauer']);
+ const r=await ask('Wann starten?',`„${name}“ geht über ${wks(w)}${del?' plus Deload':''}.`,O);return!r?null:r==='none'?{}:{weeks:w,del:!!del,start:ymd(r==='chain'?L.end:t)}}
+async function loadPlan(file){const O=pend;pend=null;let t='';try{t=await file.text()}catch{}return loadText(t,O)}
+async function loadText(text,O){
+ let P;const str=(x,n)=>typeof x==='string'?x.trim().slice(0,n):'';
+ try{let t=text.slice(text.indexOf('{'),text.lastIndexOf('}')+1);try{P=JSON.parse(t)}catch{P=JSON.parse(t.replace(/[“”„]/g,'"').replace(/,\s*([}\]])/g,'$1'))}
+  if(P.app==='trainingstracker'){toast('Das ist eine Sicherung. Lade sie unter Info, Plan und Daten.');return}if(!Array.isArray(P.days)||!P.days.length||P.days.length>30||!P.days.some(d=>Array.isArray(d?.ex)))throw 0}catch{toast('Das ist kein Trainingsplan aus dieser App.');return}
+ let miss=0;const items=d=>(Array.isArray(d?.ex)?d.ex:[]).map(z=>typeof z==='string'?{id:z}:z).filter(z=>z&&typeof z==='object'&&typeof z.id==='string');
+ for(const d of P.days)for(const z of items(d))if(z.load&&!(P.ex&&Object.hasOwn(P.ex,z.id))&&!exs[z.id])P.ex={...P.ex,[z.id]:z};
  const map={},E=P.ex&&typeof P.ex==='object'?P.ex:{};
- for(const i of new Set(P.days.flatMap(d=>Array.isArray(d?.ex)?d.ex:[]))){if(typeof i!=='string'||!/^[\w-]{1,40}$/.test(i))continue;const x=Object.hasOwn(E,i)?E[i]:null,o=exs[i];
-  if(!x||!LOAD[x.load]){if(o)map[i]=i;continue}
+ for(const i of new Set(P.days.flatMap(d=>items(d).map(z=>z.id)))){if(!/^[\w-]{1,40}$/.test(i)){miss++;continue}const x=Object.hasOwn(E,i)?E[i]:null,o=exs[i];
+  if(!x||!LOAD[x.load]){const f=o?i:Object.keys(exs).find(k=>exs[k].name.toLowerCase()===(x?.name||i).toString().toLowerCase());if(f)map[i]=f;else miss++;continue}
   if(o&&o.load===x.load&&o.unit===x.unit&&!!o.side===!!x.side){map[i]=i;continue}
   const n=exData({name:str(x.name,80)||'Übung',load:x.load,unit:x.unit==='sec'?'sec':'reps',side:x.side,ss:x.ss,pct:Math.min(100,Math.max(1,+x.pct||100)),sets:Math.min(12,Math.max(1,Math.round(+x.sets)||3)),target:str(x.target,60),formula:x.formula,cat:x.cat}),k=o||CAT[i]?uid():i;
   if(!await put('ex/'+k,n))return;exs[k]={...n,id:k};map[i]=k}
+ const L=P.days.filter(d=>d&&typeof d==='object').map(d=>{const ex=[],opt={};for(const z of items(d)){const k=map[z.id];if(!k||ex.includes(k))continue;const b=P.ex&&Object.hasOwn(P.ex,z.id)?P.ex[z.id]:exs[k];ex.push(k);opt[k]=cleanOpt({sets:z.sets??b?.sets,target:z.target??b?.target,weeks:z.weeks})}return{name:str(d.name,60)||'Tag',short:str(d.short,20),ex,opt}});
+ const pw=Math.round(+P.weeks),w=pw>=1&&pw<=16?pw:0,note=miss?` ${miss} unbekannte ${miss===1?'Übung':'Übungen'} ausgelassen.`:'';
+ if(O?.into){const id=O.into,nm=bl().find(b=>b.id===id).name;if(!await fillBlock(id,L,note))return;if(w){const d=await when(id,nm,w,P.deload);if(d?.weeks){const F=await fit(id,nm,d);if(F&&await firstBlock()&&await commit(id,{},F)){renew();show('train')}}}return}
+ if(!O&&w){const nm=str(P.name,60)||'Geladener Plan',d=await when('',nm,w,P.deload);if(!d)return;if(d.weeks)O=d}
  const name=O?.name||str(P.name,60)||'Geladener Plan',f1=!days.length&&(!O||bl().length===1),B=bl(),id=f1?shown():uid();
  const F=O?await fit(id,name,{weeks:O.weeks,del:O.del,start:O.start}):null;if(O&&!F)return;
  if(!f1&&!await firstBlock())return;
  const nm=f1&&blocks.length>1?B.find(b=>b.id===id).name:name;if(!await(F?commit(id,{name:nm},F):setBlock(id,{name:nm,...(f1?{}:{pos:max(B.map(b=>b.pos))+1})})))return;
- let pos=0;for(const d of P.days){const x={id:uid(),block:id,name:str(d?.name,60)||'Tag',short:str(d?.short,20),pos:++pos,ex:[...new Set((Array.isArray(d?.ex)?d.ex:[]).map(i=>map[i]).filter(Boolean))]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
- if(f1?(await pin(),setDays(),cur=days[0]?.id||null,edit=!!vw,renew(),true):await placeBlock(id,false)){if(vw)edit=true;show('train');toast('Plan „'+bl().find(b=>b.id===id).name+'“ geladen.')}}
+ let pos=0;for(const d of L){const x={id:uid(),block:id,pos:++pos,...d};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
+ if(f1?(await pin(),setDays(),cur=days[0]?.id||null,edit=!!vw,renew(),true):await placeBlock(id,false)){if(vw)edit=true;show('train');toast('Plan „'+bl().find(b=>b.id===id).name+'“ geladen.'+note)}}
+/* ---- Plan mit KI: Die App schreibt die Anfrage, die Antwort wird eingefügt ---- */
+function kiText({goal,days:n,weeks:w,where,vals}={}){const line=i=>{const e=exs[i];return`${i} = ${e.name} [${e.load}, ${e.unit}${e.side?', einarmig/einbeinig':''}]`};
+ const kinds=where==='gym'?['gym']:where==='cali'?['cali']:['cali','gym'],T={cali:'Calisthenics',gym:'Gym'};
+ const list=kinds.flatMap(k=>Object.keys(CATS).map(c=>{const I=Object.keys(exs).filter(i=>kindOf(exs[i])===k&&(exs[i].cat||'other')===c);return I.length?`${T[k]}, ${CATS[c]}:\n${I.map(line).join('\n')}`:''}).filter(Boolean)).join('\n\n');
+ let my='';if(vals){const L=Object.keys(exs).filter(i=>log(i).length).map(i=>{const H=log(i).at(-1),r=rmPts(i).at(-1);return`- ${exs[i].name}: zuletzt ${short(H.it)}${r?`, geschätztes 1RM ${rmTxt(exs[i],max(r.v))}`:''}`});my=`\nMeine aktuellen Werte:\n- Körpergewicht: ${lastBw()?nf(lastBw())+' kg':'unbekannt'}\n${L.join('\n')}\n`}
+ return`Erstelle mir einen Trainingsplan für meine Trainingstracker-App.
+
+Ziel: ${goal||'[HIER ZIEL EINTRAGEN]'}
+Trainingstage pro Woche: ${n||3}
+Dauer in Wochen: ${w||6}
+${my}
+Frag mich zuerst kurz nach, falls dir wichtige Angaben fehlen (Leistungsstand, Verletzungen, Ausrüstung). Danach antworte mit genau einem JSON-Block in diesem Format und sonst nichts:
+
+{
+ "app": "trainingsplan",
+ "name": "Name des Plans",
+ "weeks": ${w||6},
+ "deload": false,
+ "days": [
+  {"name": "Name des Tages", "ex": [
+   {"id": "oap-singles", "sets": 4, "target": "1–2 Wdh. je Arm", "weeks": ["4x 2 Wdh., 8 kg Hilfe", "5x 2 Wdh., 7 kg Hilfe"]},
+   {"id": "dips", "sets": 3, "target": "6–8 Wdh., 2 in Reserve"}
+  ]}
+ ],
+ "ex": {"neue-uebung": {"name": "Neue Übung", "load": "plus", "unit": "reps", "side": false, "cat": "pull"}}
+}
+
+Regeln:
+- Nutze wenn möglich die Übungs-IDs aus der Liste unten, genau so geschrieben. Jede Übung höchstens einmal pro Tag.
+- Fehlt eine Übung, lege sie in "ex" mit eigener ID an (nur Kleinbuchstaben, Zahlen, Bindestrich). Sonst lass "ex" leer: {}.
+- load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht.
+- unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other.
+- sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen.
+- weeks beim Plan: 1 bis 16. deload: true nur, wenn danach eine zusätzliche Deload-Woche folgen soll.
+- weeks bei einer Übung ist optional: genau ein Text pro Woche, höchstens 90 Zeichen, immer in der Form "Sätze x Wiederholungen, Gewicht", z. B. "5x 3 Wdh., 20 kg", "3x 8 s, 4 kg Hilfe" oder "3x 1 Wdh. ohne Hilfe". Keine Spannen beim Gewicht, die App liest daraus Sätze, Wiederholungen und kg.
+- Nenne nur Gewichte, wenn du meine Werte kennst.
+
+Verfügbare Übungen (ID = Name [load, unit]):
+
+${list}`}
+window.kiText=kiText;
+let ki={goal:'',days:3,weeks:6,where:'both',vals:false};
+function kiSheet(O){const op=(n,s,u)=>n.map(k=>`<option value="${k}" ${k==s?'selected':''}>${k} ${k===1?u:u==='Tag'?'Tage':'Wochen'}</option>`).join('');
+ const f=form(`<h2>Plan mit KI erstellen</h2><p>Funktioniert mit Claude, ChatGPT, Gemini und anderen. Die App schreibt die Anfrage mit Format und Übungsliste, du fügst sie dort ein.</p>
+ <label>Dein Ziel<textarea id="ki-goal" rows="3" placeholder="z. B. erster One-Arm Pull-Up, dazu Beine erhalten">${esc(ki.goal)}</textarea></label>
+ <div class="two"><label>Pro Woche<select id="ki-days">${op([1,2,3,4,5,6],ki.days,'Tag')}</select></label><label>Dauer<select id="ki-weeks">${op(Array.from({length:16},(_,i)=>i+1),ki.weeks,'Woche')}</select></label></div>
+ <label>Übungen<select id="ki-where"><option value="both">Calisthenics und Gym</option><option value="cali">Nur Calisthenics</option><option value="gym">Nur Gym</option></select></label>
+ <label class="c"><input type="checkbox" id="ki-vals" ${ki.vals?'checked':''}><span>Meine Werte mitschicken<br><span class="mut" style="font-weight:400">Körpergewicht, letzte Sätze und 1RM gehen dann an die KI, in die du den Text einfügst.</span></span></label>
+ <button type="button" class="p" id="ki-copy">1. Anfrage kopieren</button><textarea id="ki-out" rows="5" readonly hidden aria-label="Anfrage"></textarea>
+ <label>2. Antwort der KI hier einfügen<textarea id="ki-in" rows="4" placeholder='{"app": "trainingsplan", …}'></textarea></label>
+ <div class="row"><button class="p g">Plan laden</button><button type="button" data-x>Schließen</button></div>`,()=>{const t=$('ki-in').value;if(!t.trim()){toast('Füg zuerst die Antwort der KI ein.');return}$('dlg').close();loadText(t,O)});
+ $('ki-where').value=ki.where;const read=()=>{ki={goal:$('ki-goal').value.trim(),days:+$('ki-days').value,weeks:+$('ki-weeks').value,where:$('ki-where').value,vals:$('ki-vals').checked};return ki};f.addEventListener('change',read);
+ $('ki-copy').onclick=async()=>{const t=kiText(read());try{await navigator.clipboard.writeText(t);$('ki-copy').textContent='Kopiert. Jetzt bei der KI einfügen'}catch{$('ki-out').hidden=false;$('ki-out').value=t;$('ki-out').select();$('ki-copy').textContent='Text unten markieren und kopieren'}}}
+
 $('planf').onchange=e=>{const f=e.target.files[0];if(f)loadPlan(f);e.target.value=''};
 
 function lib(){$('libbox')?.draw?.()}
@@ -669,14 +765,14 @@ function setv(){$('v-set').innerHTML=`<div class="t1" style="margin:-12px 0 16px
  <h3 style="margin-top:26px">Rechner</h3><div class="top" style="grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px"><label>Körper kg<input id="c-bw" inputmode="decimal" value="${inp(lastBw())||'75'}"></label><label>Zusatz kg<input id="c-kg" inputmode="decimal" value="20"></label><label>Wdh.<input id="c-r" inputmode="numeric" value="5"></label></div><div id="c-out"></div>
  <p class="mut" style="margin-top:10px">Mit negativem Zusatz, z. B. −6, rechnest du Hilfe ein. Am genauesten sind Sätze mit 1 bis 10 Wiederholungen.</p>
  </div><div data-ip="dat" ${it==='dat'?'':'hidden'}><h2>Trainingsplan</h2><p style="margin-top:8px">Speichert die Tage und Übungen des aktiven Blocks als Datei, ohne deine Trainings. So kannst du ihn auch per WhatsApp verschicken. Ein geladener Plan kommt als neuer Block dazu.</p>
- <div class="row" style="margin-top:12px"><button class="p" id="plshare">Plan teilen</button><button id="plsave">Auf dem Handy speichern</button><button data-a="planload">Plan laden</button></div><p class="mut" style="margin-top:10px">Plan bekommen? Speichere die Datei aus WhatsApp auf deinem Handy und wähl sie dann hier mit „Plan laden“ aus.</p>
+ <div class="row" style="margin-top:12px"><button class="p" id="plshare">Plan teilen</button><button id="plsave">Auf dem Handy speichern</button><button data-a="planload">Plan laden</button><button id="plki">Mit KI erstellen</button></div><p class="mut" style="margin-top:10px">Plan bekommen? Speichere die Datei aus WhatsApp auf deinem Handy und wähl sie dann hier mit „Plan laden“ aus.</p>
  <h3 style="margin-top:26px">Trainings exportieren</h3><button id="csv" style="margin-top:10px">Alle Trainings als CSV kopieren</button>
  <h3 style="margin-top:26px">Sicherung</h3><p style="margin-top:8px">Deine Trainings liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, z. B. vor einem Handywechsel.</p>
  <div class="row" style="margin-top:12px"><button class="p" id="bak">Sicherung speichern</button><button id="res">Sicherung laden</button><input type="file" id="resf" accept=".json,application/json" hidden></div>
  <div id="resq" hidden style="margin-top:12px"><p>Die Sicherung ersetzt alles, was jetzt in der App ist.</p><div class="row" style="margin-top:8px"><button class="p" id="resy">Ersetzen</button><button id="resn">Abbrechen</button></div></div>
  <h3 style="margin-top:26px">Version</h3><p style="margin-top:8px">Du hast Version ${window.APPV}.</p><button id="upd" style="margin-top:10px">Nach Update suchen</button>`;calc();browse($('libbox'),i=>['Ändern',''],i=>sheet(i,true))}
 function calc(){const bw=num($('c-bw').value),kg=num($('c-kg').value.replace('−','-'))||0,r=num($('c-r').value);$('c-out').innerHTML=Object.values(FORM).map(([n,f])=>{const s=bw+kg,t=bw&&r>=1&&s>0?(r===1?s:f(s,r)):null;return`<div class="li"><span>${n}</span><span><b>${t==null?'–':rmTxt({load:'plus'},t-bw)}</b></span></div>`}).join('')}
-$('v-set').addEventListener('click',e=>{const b=e.target.closest('[data-it]');if(b){it=b.dataset.it;setv();return}if(e.target.id==='libnew')sheet(null,true);if(e.target.id==='plshare')savePlan(true);if(e.target.id==='plsave')savePlan(false);if(e.target.dataset.a==='planload')$('planf').click()});
+$('v-set').addEventListener('click',e=>{const b=e.target.closest('[data-it]');if(b){it=b.dataset.it;setv();return}if(e.target.id==='libnew')sheet(null,true);if(e.target.id==='plki')kiSheet(null);if(e.target.id==='plshare')savePlan(true);if(e.target.id==='plsave')savePlan(false);if(e.target.dataset.a==='planload')$('planf').click()});
 $('v-set').addEventListener('input',e=>{if(e.target.id.startsWith('c-'))calc()});
 $('v-set').addEventListener('change',e=>{if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({})}});
 $('v-set').addEventListener('click',async e=>{if(e.target.id!=='csv')return;const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',R=[['Datum','Block','Deload','Tag','Körpergewicht','Übung','Belastung','Satz','kg','Links','Rechts/beide','Einheit','Notiz']];
