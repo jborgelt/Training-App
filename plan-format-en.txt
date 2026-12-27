@@ -1,0 +1,143 @@
+Create a training plan for my training tracker app.
+
+Goal: [ENTER GOAL HERE]
+Training days per week: 3
+Duration in weeks: 6
+
+First ask me briefly if you’re missing important details (level, injuries, equipment). Then answer with exactly one JSON block in this format and nothing else:
+
+{
+ "app": "trainingsplan",
+ "name": "Name of the plan",
+ "weeks": 6,
+ "deload": false,
+ "days": [
+  {"name": "Name of the day", "weekday": 1, "ex": [
+   {"id": "oap-singles", "sets": 4, "target": "1–2 reps per arm", "weeks": ["4x 2 reps, 8 kg assist", "5x 2 reps, 7 kg assist"]},
+   {"id": "dips", "sets": 3, "target": "6–8 reps, 2 in reserve", "rest": 150}
+  ]}
+ ],
+ "ex": {"new-exercise": {"name": "New exercise", "load": "plus", "unit": "reps", "side": false, "cat": "pull", "m": "l b/u f"}}
+}
+
+Rules:
+- Use the exercise IDs from the list below whenever possible, spelled exactly like that. Each exercise at most once per day.
+- If an exercise is missing, add it in "ex" with its own ID (lowercase letters, digits, hyphens only). Otherwise leave "ex" empty: {}.
+- load: "ext" = barbell, dumbbell, cable or machine; "plus" = bodyweight plus added weight; "minus" = bodyweight minus assistance in kg; "none" = no weight; "cardio" = running, cycling, swimming etc. with distance and time.
+- unit: "reps" = repetitions, "sec" = seconds. side: true = left and right separately. cat: push, pull, legs or other. m = muscles worked as codes, main muscles/secondary muscles: c Chest, s Front delts, m Side delts, r Rear delts, o Rotator cuff, l Lats, n Upper traps, u Mid and lower traps, w Lower back, b Biceps, t Triceps, f Forearms, a Abs, g Glutes, q Quads, h Hamstrings, d Adductors, e Abductors, k Calves.
+- sets: 1 to 12. target: short target, at most 90 characters.
+- weekday is optional: 1 = Monday to 7 = Sunday, several as a list, e.g. [1, 4]. Leave at least one day between hard days for the same muscles.
+- rest: planned rest after each set in seconds, e.g. 180.
+- weeks for the plan: 1 to 16. deload: true only if an extra deload week should follow.
+- weeks for an exercise is optional: exactly one text per week, at most 90 characters, always in the form "sets x reps, weight", e.g. "5x 3 reps, 20 kg", "3x 8 s, 4 kg assist" or "3x 1 rep, no assist". For cardio e.g. "1x 5 km, 30 min" or "6x 0.4 km, 2 min". No ranges for the weight, the app reads sets, reps and kg from it.
+- Only give weights if you know my values.
+
+Available exercises (ID = name [load, unit]):
+
+Calisthenics, Push:
+dips = Dips [plus, reps]
+ring-dips = Ring Dips [plus, reps]
+liegestuetze = Push-Ups [plus, reps]
+wall-hspu = Wall HSPU [plus, reps]
+pike-pushups = Pike Push-Ups [plus, reps]
+dips-hilfe = Assisted Dips [minus, reps]
+archer-pushups = Archer Push-Ups [none, reps, one side at a time]
+planche = Planche [none, sec]
+handstand = Handstand [none, sec]
+
+Calisthenics, Pull:
+klimmzuege = Pull-Ups [plus, reps]
+chin-ups = Chin-Ups [plus, reps]
+pull-ups = Neutral-Grip Pull-Ups [plus, reps]
+muscle-ups = Muscle-Ups [plus, reps]
+australian = Australian Pull-Ups [plus, reps]
+oap-singles = One-Arm Pull-Ups [minus, reps, one side at a time]
+oap-negatives = One-Arm Negatives [minus, sec, one side at a time]
+top-lockoffs = Top Lock-Offs [minus, sec, one side at a time]
+klimmzuege-hilfe = Assisted Pull-Ups [minus, reps]
+archer-pullups = Archer Pull-Ups [none, reps, one side at a time]
+ring-typewriter = Ring Typewriter [none, reps]
+front-lever = Front Lever [none, sec]
+back-lever = Back Lever [none, sec]
+skin-the-cat = Skin the Cat [none, reps]
+scapular-pulls = Scapular Pulls [none, reps]
+scap-pulls = Single-Arm Scapular Pulls [none, reps, one side at a time]
+dead-hang = Dead Hang [none, sec]
+
+Calisthenics, Legs:
+pistol-squats = Pistol Squats [plus, reps, one side at a time]
+nordic-curls = Nordic Curls [plus, reps]
+
+Calisthenics, Other:
+human-flag = Human Flag [none, sec, one side at a time]
+l-sit = L-Sit [none, sec]
+beinheben = Hanging Leg Raises [none, reps]
+toes-to-bar = Toes to Bar [none, reps]
+plank = Plank [none, sec]
+hollow-hold = Hollow Hold [none, sec]
+
+Gym, Push:
+bankdruecken = Bench Press [ext, reps]
+incline = Incline Bench Press [ext, reps]
+kh-bank = Dumbbell Bench Press [ext, reps]
+kh-schraeg = Incline Dumbbell Press [ext, reps]
+brustpresse = Chest Press Machine [ext, reps]
+butterfly = Pec Deck [ext, reps]
+cable-flys = Cable Flys [ext, reps]
+schulter-lh = Barbell Overhead Press [ext, reps]
+schulter-kh = Dumbbell Shoulder Press [ext, reps]
+seitheben = Lateral Raises [ext, reps]
+trizeps-kabel = Triceps Pushdown [ext, reps]
+skull-crushers = Skull Crushers [ext, reps]
+trizeps-ueberkopf = Overhead Triceps Extension [ext, reps]
+
+Gym, Pull:
+kreuzheben = Deadlift [ext, reps]
+lh-rudern = Barbell Row [ext, reps]
+kh-rudern = Dumbbell Row [ext, reps, one side at a time]
+kabelrudern = Cable Row [ext, reps]
+rudern = Chest-Supported Row [ext, reps]
+latzug = Lat Pulldown [ext, reps]
+face-pulls = Face Pulls [ext, reps]
+shrugs = Shrugs [ext, reps]
+reverse-butterfly = Reverse Pec Deck [ext, reps]
+curls-lh = Barbell Curls [ext, reps]
+curls-kh = Dumbbell Curls [ext, reps]
+hammer-curls = Hammer Curls [ext, reps]
+preacher-curls = Preacher Curls [ext, reps]
+
+Gym, Legs:
+kniebeugen = Squats [ext, reps]
+frontkniebeugen = Front Squats [ext, reps]
+beinpresse = Leg Press [ext, reps]
+rdl = Romanian Deadlift [ext, reps]
+good-mornings = Good Mornings [ext, reps]
+ausfallschritte = Lunges [ext, reps, one side at a time]
+bulgarian = Bulgarian Split Squats [ext, reps, one side at a time]
+beinstrecker = Leg Extension [ext, reps]
+beinbeuger = Leg Curl [ext, reps]
+hip-thrusts = Hip Thrusts [ext, reps]
+wadenheben = Calf Raises [ext, reps]
+adduktoren = Hip Adduction [ext, reps]
+abduktoren = Hip Abduction [ext, reps]
+
+Gym, Other:
+cable-crunches = Cable Crunches [ext, reps]
+
+Cardio, Other:
+laufen = Running [cardio, min]
+intervalllauf = Interval Run [cardio, min]
+laufband = Treadmill [cardio, min]
+gehen = Walking [cardio, min]
+wandern = Hiking [cardio, min]
+radfahren = Cycling [cardio, min]
+ergometer = Exercise Bike [cardio, min]
+spinning = Spinning [cardio, min]
+schwimmen = Swimming [cardio, min]
+rudergeraet = Rowing Machine [cardio, min]
+crosstrainer = Elliptical [cardio, min]
+treppensteiger = Stair Climber [cardio, min]
+seilspringen = Jump Rope [cardio, min]
+ski-ergometer = Ski Erg [cardio, min]
+air-bike = Air Bike [cardio, min]
+inlineskaten = Inline Skating [cardio, min]
