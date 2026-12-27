@@ -95,6 +95,7 @@ section{padding-top:20px}
 .hd2{background:var(--bg);border-radius:12px;padding:14px;margin-top:10px}.hs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.hs button{background:var(--soft);border-radius:14px;padding:12px;text-align:start;font-weight:400}.hs b{display:block;font:600 30px/1.05 "Barlow Condensed",sans-serif;color:var(--acc)}.hs span{font-size:14px;color:var(--mut)}
 #n-train svg{background:var(--red);color:#fff;border-radius:50%;width:54px;height:54px;padding:14px;margin:-26px auto 1px;box-shadow:0 0 0 5px var(--bg)}#n-train.lv svg{background:var(--ink);color:var(--bg)}
 #sub button{padding-inline:4px;font-size:15px}
+#ds .mc{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}#ds .mc button{padding-inline:0}
 .pw{display:grid;grid-template-columns:52px 16px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:start;background:var(--soft);border-radius:10px;padding:12px 14px;margin-top:8px;min-height:64px;font-weight:500}.pw.no{background:none;border:1px solid var(--line)}.pw.td{outline:2px solid var(--ink)}.pw b{display:block}.pw i{width:14px;height:14px;border-radius:50%;background:var(--red)}.pw.no i{background:none;border:2px solid var(--line)}.pw.ok i{background:var(--ink)}.pw .mut{font-weight:400}
 #hmw{overflow-x:auto;padding:3px;margin-inline:-3px}#v-stat .seg button{padding-inline:6px;font-size:15px}
 .hm{display:grid;grid-auto-flow:column;grid-template-rows:20px repeat(7,15px);gap:3px;width:max-content}.hm i{width:15px;height:15px;border-radius:3px;background:var(--soft)}.hm span{font-size:13px;color:var(--mut);white-space:nowrap;width:15px;overflow:visible}.hm .l1,.lg .l1{background:color-mix(in srgb,var(--acc) 30%,var(--soft))}.hm .l2,.lg .l2{background:color-mix(in srgb,var(--acc) 53%,var(--soft))}.hm .l3,.lg .l3{background:color-mix(in srgb,var(--acc) 76%,var(--soft))}.hm .l4,.lg .l4{background:var(--acc)}.hm .now{outline:2px solid var(--ink)}
@@ -153,7 +154,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 13:30';
+window.APPV='27.12.2026 13:50';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -379,7 +380,19 @@ let calB=4;
 /* Was an einem Datum geplant ist: Ausnahme für diesen Tag, sonst die festen Wochentage des Blocks */
 const wdx=date=>(new Date(...date.split('-').map((v,i)=>i===1?v-1:+v)).getDay()+6)%7;
 const blockOn=date=>at(date)||(!slot(act())&&monday(date)>=mon0()?act():null);
-const planOn=date=>{const m=cfg.moves?.[date];if(Array.isArray(m))return m.map(dayOf).filter(Boolean);const b=blockOn(date);return!b||bl().find(z=>z.id===b)?.rot?[]:inBlock(b).filter(d=>wdsOf(d).includes(wdx(date)))};
+/* Ausnahmen gelten nur für den Block, für den sie gemacht wurden ('@Block' steht vorn). Ausnahmen eines alten Plans zählen nicht mehr. */
+const mvOn=date=>{const m=cfg.moves?.[date];if(!Array.isArray(m))return null;const b=blockOn(date)||'',t=m.find(z=>z[0]==='@'),I=m.filter(z=>z[0]!=='@'),L=I.map(dayOf).filter(Boolean);
+ return(t!=null?t.slice(1)!==b:b&&L.length&&!L.some(d=>(d.block||'b1')===b))||I.length&&!L.length?null:L};
+const mvs=(d,ids)=>['@'+(blockOn(d)||''),...ids];
+const wkDays=date=>{const w=monday(date);return Array.from({length:7},(_,i)=>ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i)))};
+/* Feste Wochentage eines Datums. since: seit wann die Tage gelten, vorher war nichts geplant */
+const wkly=date=>{const b=blockOn(date);return b?inBlock(b).filter(d=>wdsOf(d).includes(wdx(date))&&(d.since||'')<=date):[]};
+/* Was an einem Tag geplant ist. Vergangene Wochen zeigen nur Eingetragenes. Ein an einem anderen Tag gemachtes Training zählt für den geplanten Tag. */
+const planOn=date=>{if(monday(date)<mon0())return[];const M=mvOn(date);if(M)return M;const L=wkly(date);if(!L.length)return L;const K=wkDays(date),W=sess.filter(s=>K.includes(s.date));if(!W.length)return L;
+ return L.filter(d=>{const P=K.filter(k=>!mvOn(k)&&wkly(k).includes(d)),S=[...new Set(W.filter(s=>s.day===d.id).map(s=>s.date))],ex=S.filter(k=>!P.includes(k)&&!mvOn(k)?.includes(d)).length;return!P.filter(k=>!S.includes(k)).slice(0,ex).includes(date)})};
+/* Neue feste Tage gelten ab heute. In Wochen mit Ausnahmen an diesen Wochentagen gilt wieder der Plan. */
+const setWds=async(x,wds)=>{const o=wdsOf(x);if(''+o===''+wdsOf({wds}))return true;x.wds=wds;x.since=today();return saveDay(x)};
+const clearMv=async I=>{const td=today(),W=new Set(Object.keys(cfg.moves||{}).filter(k=>k>=ymd(mon0())&&I.includes(wdx(k))&&Array.isArray(cfg.moves[k])).map(k=>ymd(monday(k)))),K=Object.keys(cfg.moves||{}).filter(k=>W.has(ymd(monday(k)))&&Array.isArray(cfg.moves[k]));return K.length?setMoves(Object.fromEntries(K.map(k=>[k,null]))):true};
 const nextRot=()=>{const l=[...sess].reverse().find(s=>days.some(d=>d.id===s.day)),i=days.findIndex(d=>d.id===l?.day);return days[(i+1)%days.length]||null};
 const setMoves=m=>{const old=ymd(addW(mon0(),-12));return saveCfg({moves:Object.fromEntries(Object.entries({...cfg.moves,...m}).filter(([k,v])=>k>=old&&Array.isArray(v)))})};
 function calSheet(keep){const D=$('dlg'),top=keep?D.scrollTop:0,t=mon0(),S=sched(),end=new Date(Math.max(addW(t,16),S.length?addW(S.at(-1).end,2):0)),tr=new Set(sess.map(s=>s.date)),td=today();
@@ -394,15 +407,15 @@ function calSheet(keep){const D=$('dlg'),top=keep?D.scrollTop:0,t=mon0(),S=sched
  <p class="mut">Gefüllter Kreis: Training eingetragen. Leerer Kreis: Training geplant. Gestrichelt: Deload. Dicker Rahmen: diese Woche.</p>
  <h3>Deload-Vorschläge</h3><div class="two"><label>Last (%)<input id="dl-kg" inputmode="numeric" value="${dk()}"></label><label>Sätze (%)<input id="dl-s" inputmode="numeric" value="${ds()}"></label></div>
  <button type="button" id="cal-s">Saisonplan</button>`,()=>{});
- D.scrollTop=top;$('cal-b').onclick=()=>{calB+=12;calSheet()};$('cal-s').onclick=blockSheet;$('cal-w').onclick=()=>{$('dlg').close();show('plan')};
+ D.scrollTop=top;$('cal-b').onclick=()=>{calB+=12;calSheet()};$('cal-s').onclick=blockSheet;$('cal-w').onclick=()=>daysSheet(blockOn(today())||act(),true);
  const pc=(i,d)=>Math.min(100,Math.max(10,Math.round(num($(i).value)||d)));for(const i of['dl-kg','dl-s'])$(i).onchange=async()=>{const old=cfg;if(!await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50)}))cfg=old;$(i).value=i==='dl-kg'?dk():ds();renew();show(view,true)};
  for(const b of f.querySelectorAll('[data-wk]'))b.onclick=async e=>{if(await weekDel(b.dataset.wk,e.target.closest('[data-d]')?.dataset.d)){renew();show(view,true);calSheet(true)}}}
 /* Deload in einer Woche setzen, einschieben oder entfernen */
 async function weekDel(k,day){const w=monday(k),t=mon0(),x=sched().find(y=>y.start<=w&&w<y.end),S=sched(),past=w<t,n=x&&esc(x.b.name)&&x.b.name,i=x?wkDiff(w,x.start):-1,more=x&&S.some(y=>y.start>=x.end),nach=more?', spätere Blöcke rücken bei Bedarf nach':'',ti=`Woche ab ${dm(k)}`,bis=d=>dm(ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)));
- const pb=x?x.b.id:act(),T=sess.filter(z=>z.date===day),yes=ymd(new Date(Date.now()-864e5)),E=[['view',x?'Plan dieser Woche ansehen':`Plan von „${bl().find(b=>b.id===pb).name}“ ansehen`],...(T.length?[['tr',`Training vom ${dm(day)} ansehen`]]:[]),...(day===today()?[['free','Freies Training starten']]:[]),...((day||k)<=yes?[['bf',`Training ${day?'vom '+dm(day)+' ':''}nachtragen`]]:[])];
+ const pd0=day?planOn(day):[],pb=x?x.b.id:act(),T=sess.filter(z=>z.date===day),yes=ymd(new Date(Date.now()-864e5)),E=[['view',x?'Plan dieser Woche ansehen':`Plan von „${bl().find(b=>b.id===pb).name}“ ansehen`],...(day&&day>=today()?[['pl',pd0.length?'Training an diesem Tag ändern':'Training an diesem Tag planen']]:[]),...(T.length?[['tr',`Training vom ${dm(day)} ansehen`]]:[]),...(day===today()?[['free','Freies Training starten']]:[]),...((day||k)<=yes?[['bf',`Training ${day?'vom '+dm(day)+' ':''}nachtragen`]]:[])];
  /* Ansehen und Nachtragen gibt es immer, darunter die Deload-Optionen der Woche */
  const pd=day?planOn(day):[];
- const menu=async(p,O)=>{if(pd.length&&!T.length)p+=` Geplant: ${pd.map(d=>d.name).join(' und ')}.`;const r=await ask(day?new Date(...day.split('-').map((v,i)=>i===1?v-1:+v)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):ti,p,[...E,...O]);if(r==='view')planView(pb,w);else if(r==='tr')trainView(day);else if(r==='free'){$('dlg').close();vw=null;setDays();cur='frei';edit=false;show('train')}else if(r==='bf')bfSheet(day||k);else return r;return null};
+ const menu=async(p,O)=>{if(pd.length&&!T.length)p+=` Geplant: ${pd.map(d=>d.name).join(' und ')}.`;const r=await ask(day?new Date(...day.split('-').map((v,i)=>i===1?v-1:+v)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):ti,p,[...E,...O]);if(r==='view')planView(pb,w);else if(r==='tr')trainView(day);else if(r==='pl')planDay(day);else if(r==='free'){$('dlg').close();vw=null;setDays();cur='frei';edit=false;show('train')}else if(r==='bf')bfSheet(day||k);else return r;return null};
  const abs=on=>saveCfg({deload:on?[...new Set([...(cfg.deload||[]),k])]:(cfg.deload||[]).filter(z=>z!==k)});
  if(autoDel(k)){const r=await menu(`Geplanter Deload am Ende von „${n}“.`,past?[]:[['later',`Eine Woche später, „${n}“ bekommt eine Trainingswoche mehr`],['off',`Deload streichen${more?', spätere Blöcke rücken bei Bedarf vor':''}`]]);
   return r==='later'?setBlock(x.b.id,{weeks:x.b.weeks+1}):r==='off'?setBlock(x.b.id,{del:false}):false}
@@ -517,7 +530,7 @@ async function fillBlock(id,L,note=''){const old=inBlock(id).map(d=>({id:d.id,da
  if(!add&&!await settle(old.map(o=>o.id)))return;
  /* Vorhandene Tage weiterverwenden, damit alte Trainings änderbar bleiben */
  const neu=[],p0=add?max(old.map(o=>o.data.pos))??0:0;
- for(let i=0;i<L.length;i++){const o=add?null:old[i],x={id:o?.id||uid(),block:id,name:L[i].name,short:L[i].short||'',pos:p0+i+1,ex:[...L[i].ex],opt:{...L[i].opt},wds:wdsOf(L[i])};if(!await put('days/'+x.id,dayData(x)))return;if(!o)neu.push(x.id);allDays=[...allDays.filter(d=>d.id!==x.id),x]}
+ for(let i=0;i<L.length;i++){const o=add?null:old[i],x={id:o?.id||uid(),block:id,name:L[i].name,short:L[i].short||'',pos:p0+i+1,ex:[...L[i].ex],opt:{...L[i].opt},wds:wdsOf(L[i]),since:today()};if(!await put('days/'+x.id,dayData(x)))return;if(!o)neu.push(x.id);allDays=[...allDays.filter(d=>d.id!==x.id),x]}
  if(!add)for(const o of old.slice(L.length)){if(!await put('days/'+o.id,null))return;allDays=allDays.filter(d=>d.id!==o.id)}
  planBlock(id);toast('Plan in „'+name+'“ geladen.'+note,'Rückgängig',async()=>{for(const k of neu){delete drafts[k];await put('days/'+k,null);allDays=allDays.filter(d=>d.id!==k)}for(const o of old){await put('days/'+o.id,o.data);allDays=[...allDays.filter(d=>d.id!==o.id),{...o.data,id:o.id,ex:[...o.data.ex]}]}renew();planBlock(id)});return true}
 
@@ -659,7 +672,7 @@ const wkOf=b=>{const x=slot(b);const d=view==='train'&&!edit?drafts[cur]:null,m=
 const eo=(day,id)=>{const e=exs[id],o=rawOpt(day,id);if(!e)return e;const n=Math.min(wkOf(day?.block||'b1'),o.weeks?.length||0),w=n?o.weeks[n-1]:'';return{...e,sets:setsOf(w.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets)),target:w||o.target||'',wk:w?n:0,rest:o.rest||cfg.rest||0}};
 /* „4x 2 Wdh., 8 kg Hilfe“ als Vorschlag lesen */
 const plan1=e=>{if(!e.wk)return{};const t=e.target;if(isC(e)){const k=t.match(/(\d+(?:[.,]\d+)?)\s*km/),m=t.match(/(\d+)(?::(\d\d))?\s*min/i);return{kg:k?inp(num(k[1])):null,r:m?.[1],l:m?m[2]||'':null}}const k=t.match(/(\d+(?:[.,]\d+)?)\s*kg/),r=t.match(/^\s*\d+\s*[x×]\s*(\d+)/);const B=e.load==='minus'&&!k&&/b(a|ä)nd/i.test(t)?bands().filter(z=>t.toLowerCase().includes(z.n.toLowerCase())):[];if(B.length)return{kg:inp(bSum(B)),b:B,r:r?.[1]};return{kg:e.load==='none'?null:k?inp(num(k[1])):e.load==='minus'&&/ohne Hilfe/i.test(t)?'0':null,r:r?.[1]}};
-const dayData=x=>({opt:Object.fromEntries(Object.entries(x.opt||{}).filter(([k])=>x.ex.includes(k))),wds:wdsOf(x),wd:wdsOf(x)[0]??null,block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,ex:[...x.ex]});
+const dayData=x=>({opt:Object.fromEntries(Object.entries(x.opt||{}).filter(([k])=>x.ex.includes(k))),wds:wdsOf(x),wd:wdsOf(x)[0]??null,since:x.since||'',block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,ex:[...x.ex]});
 const saveDay=async x=>{if(!x.isDay)return put('days/'+x.id,dayData(x));const d=draft();d.u=Date.now();if(live(d))touch(d);else keep();return true};
 const exData=e=>({name:e.name,load:e.load,unit:e.unit,side:!!e.side,ss:!!e.ss,pct:e.pct||100,sets:+e.sets||3,target:e.target||'',formula:FORM[e.formula]?e.formula:'',cat:CATS[e.cat]?e.cat:'other',m:musClean(e.m)});
 
@@ -747,7 +760,7 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
  if(a==='note'){const n=$('n-'+id);n.hidden=false;n.focus()}
  if(a==='chart'){vb=day.block||'b1';pd=cur;openEx=id;sub='weeks';show('prog');document.querySelector(`#v-prog [data-cx="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'})}
  if(a==='band'){bandSheet(id,+b.dataset.i,redo);return}
- if(a==='wd'){const w=+b.dataset.w,s=wdsOf(day);day.wds=s.includes(w)?s.filter(v=>v!==w):[...s,w];saveDay(day);b.setAttribute('aria-pressed',day.wds.includes(w));return}
+ if(a==='wd'){const w=+b.dataset.w,s=wdsOf(day);await setWds(day,s.includes(w)?s.filter(v=>v!==w):[...s,w]);clearMv([w]);b.setAttribute('aria-pressed',day.wds.includes(w));return}
  if(a==='tog'){openC.has(id)?openC.delete(id):openC.add(id);if(openAll&&!d.edit){openAll=false;ls.set('openAll',false);openC=new Set(order(d).filter(i=>i!==id));train();return}redo();$('v-train').querySelector(`[data-ex="${CSS.escape(id)}"] .sum`)?.focus();return}
  if(a==='all'){openAll=!openAll;openC.clear();ls.set('openAll',openAll);train();return}
  if(a==='now'){if(live(d)&&!await flush(d))return;if(live(d))delete drafts[cur];else d.date=null;keep();renew();train();return}
@@ -1131,15 +1144,15 @@ function chooseTrain(){const f=form(`<h2>Welches Training?</h2>${days.map(d=>`<b
 function home(){const v=$('v-home'),td=today(),w=addW(mon0(),hw);if(!hd)hd=td;if(!got.days){v.innerHTML='<h2>Trainingstracker</h2><p class="mut">Lädt …</p>';return}
  const dd=Array.from({length:7},(_,i)=>ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i)));if(!dd.includes(hd))hd=dd.includes(td)?td:dd[0];
  let nxt=null;for(let i=1;i<15&&!nxt;i++){const z=new Date();z.setDate(z.getDate()+i);const k=ymd(z);if(planOn(k).length)nxt=k}
- const S=sess.filter(s=>s.date===hd),rot=bl().find(z=>z.id===act())?.rot,run=[...days,dayOf('frei')].find(d=>live(drafts[d.id])&&!drafts[d.id].edit&&!isBf(drafts[d.id])),left=planOn(hd).filter(x=>!S.some(s=>s.day===x.id)),nx=(rot||!nxt)&&!S.length&&hd===td&&days.length?nextRot():null,P=hd===td&&run?[run]:left.length?left:nx?[nx]:[],isR=hd===td&&run,cnt=P.reduce((a,x)=>a+(x.id==='frei'?order(drafts.frei).length:x.ex.filter(e=>exs[e]).length),0);
+ const S=sess.filter(s=>s.date===hd),fix=wkly(hd).length>0||!!nxt||!!mvOn(hd),run=[...days,dayOf('frei')].find(d=>live(drafts[d.id])&&!drafts[d.id].edit&&!isBf(drafts[d.id])),left=planOn(hd).filter(x=>!S.some(s=>s.day===x.id)),nx=!nxt&&!left.length&&!mvOn(hd)&&!S.length&&hd===td&&days.length?nextRot():null,P=hd===td&&run?[run]:left.length?left:nx?[nx]:[],isR=hd===td&&run,cnt=P.reduce((a,x)=>a+(x.id==='frei'?order(drafts.frei).length:x.ex.filter(e=>exs[e]).length),0);
  const wn=Array.from({length:7},(_,i)=>ymd(new Date(mon0().getFullYear(),mon0().getMonth(),mon0().getDate()+i))),ws=sess.filter(s=>s.date>=wn[0]&&s.date<=wn[6]).length,wp=wn.reduce((a,k)=>a+Math.max(planOn(k).length,sess.filter(s=>s.date===k).length),0);
  const wk=new Set(sess.map(s=>ymd(monday(s.date))));let row=0;for(let z=wk.has(ymd(mon0()))?mon0():addW(mon0(),-1);wk.has(ymd(z));z=addW(z,-1))row++;
  const C=[...new Set(days.flatMap(d=>d.ex))].filter(i=>exs[i]).map(i=>done(i).filter(norm)).filter(H=>H.length>1).map(H=>cmp(H[0],H[1])).filter(Boolean),up=C.filter(c=>c.d>0).length,L=sess.at(-1);
  const strip=`<div class="row" style="flex-wrap:nowrap"><button data-h2="prev" aria-label="Woche davor" style="background:none">‹</button><p class="g" style="text-align:center;font-weight:600">${hw===0?'Diese Woche':hw===1?'Nächste Woche':hw===-1?'Letzte Woche':dm(dd[0])+' bis '+dm(dd[6])}${isDel(dd[0])?', Deload':''}</p><button data-h2="next" aria-label="Woche danach" style="background:none">›</button></div>
  <div class="hw">${dd.map((d,i)=>`<button data-h2="day" data-d="${d}" aria-pressed="${d===hd}" class="${d===td?'td':''} ${sess.some(s=>s.date===d)?'ok':planOn(d).length?'pl':''}" aria-label="${long(d)}${sess.some(s=>s.date===d)?', geschafft':planOn(d).length?', geplant':''}"><small>${WD[i].slice(0,2)}</small><b>${+d.slice(8)}</b><i></i></button>`).join('')}</div>`;
- const lab=hd===td?'Heute':long(hd),card=allDays.length||S.length||isR?`<div class="hd2"><p class="mut">${isR?'Läuft gerade':lab}${nx&&!isR?', als Nächstes dran':''}</p>${S.map(s=>`<h3 style="margin-top:4px">${esc(s.dayName)}</h3><p class="up">Geschafft, ${s.items.reduce((a,x)=>a+x.sets.length,0)} Sätze${s.e?' in '+Math.max(1,Math.round((s.e-s.t)/6e4))+' min':''}</p>`).join('')}${P.length?`<h3 style="margin-top:4px;font-size:27px">${P.map(x=>esc(x.name)).join(' + ')}</h3><p class="mut">${cnt} ${cnt===1?'Übung':'Übungen'}</p>`:S.length?'':`<h3 style="margin-top:4px;font-size:27px">${rot||!nxt?'Nichts geplant':'Ruhetag'}</h3>${nxt&&hd===td?`<p class="mut">Nächstes Training: ${long(nxt)}, ${planOn(nxt).map(x=>esc(x.name)).join(' + ')}</p>`:''}`}
-  ${P.length&&hd===td?`<button class="p go" data-h2="go" data-k="${esc(P[0].id)}">${isR?'Fortsetzen':'Training starten'}</button>`:P.length&&hd<td?`<button class="go" data-h2="bf" style="width:100%;margin-top:12px">Nachtragen</button>`:''}
-  <div class="row" style="margin-top:10px">${S.length?'<button data-h2="see">Training ansehen</button>':''}${P.length&&!isR?'<button data-h2="view">Plan ansehen</button>':''}${isR?'':`<button data-h2="plan">${P.length?'Ändern':'Etwas planen'}</button>`}</div></div>
+ const lab=hd===td?'Heute':long(hd),card=allDays.length||S.length||isR?`<div class="hd2"><p class="mut">${isR?'Läuft gerade':lab}${nx&&!isR?', als Nächstes dran':''}</p>${S.map(s=>`<h3 style="margin-top:4px">${esc(s.dayName)}</h3><p class="up">Geschafft, ${s.items.reduce((a,x)=>a+x.sets.length,0)} Sätze${s.e?' in '+Math.max(1,Math.round((s.e-s.t)/6e4))+' min':''}</p>`).join('')}${P.length?`<h3 style="margin-top:4px;font-size:27px">${P.map(x=>esc(x.name)).join(' + ')}</h3><p class="mut">${cnt} ${cnt===1?'Übung':'Übungen'}</p>`:S.length?'':`<h3 style="margin-top:4px;font-size:27px">${hd<td?'Kein Training':fix?'Ruhetag':'Nichts geplant'}</h3>${nxt&&hd===td?`<p class="mut">Nächstes Training: ${long(nxt)}, ${planOn(nxt).map(x=>esc(x.name)).join(' + ')}</p>`:''}`}
+  ${P.length&&hd===td?`<button class="p go" data-h2="go" data-k="${esc(P[0].id)}">${isR?'Fortsetzen':'Training starten'}</button>`:!S.length&&hd<td?`<button class="go" data-h2="bf" style="width:100%;margin-top:12px">Nachtragen</button>`:''}
+  <div class="row" style="margin-top:10px">${S.length?'<button data-h2="see">Training ansehen</button>':''}${P.length&&!isR?'<button data-h2="view">Plan ansehen</button>':''}${isR?'':`${hd<td?'':`<button data-h2="plan">${P.length?'Ändern':'Etwas planen'}</button>`}`}</div></div>
   ${hd===td&&!isR?'<button class="t" data-h2="other" style="margin-top:8px">Anderes Training wählen</button>':''}`:'';
  v.innerHTML=`<h2 style="font-size:38px">Trainingstracker</h2><p class="mut">${long(td)}</p><div class="hc">${strip}${card}</div>
  ${allDays.length?'':`<div class="hc"><h3>Willkommen</h3><p style="margin-top:6px">Leg deinen Wochenplan an oder starte mit einem fertigen Plan.</p><button class="p go" data-h2="starter">Fertigen Plan laden</button><div class="row" style="margin-top:10px"><button class="g" data-h2="own">Eigenen Plan erstellen</button><button class="g" data-h2="file">Plan-Datei laden</button></div></div>`}
@@ -1150,46 +1163,53 @@ function home(){const v=$('v-home'),td=today(),w=addW(mon0(),hw);if(!hd)hd=td;if
 $('v-home').addEventListener('click',async e=>{const z=e.target.closest('[data-due]');if(z){const k=z.dataset.due;vw=null;setDays();show('train');$('v-train').querySelector(`[data-a="${k}"]`)?.click();return}
  const b=e.target.closest('[data-h2]');if(!b)return;const k=b.dataset.h2;
  if(k==='prev'||k==='next'){hw+=k==='next'?1:-1;hd=hw===0?today():null;if(!hd)hd=ymd(addW(mon0(),hw));home()}if(k==='day'){hd=b.dataset.d;home()}
- if(k==='go'){vw=null;setDays();cur=b.dataset.k;edit=false;show('train');const d=draft();if(order(d).some(i=>d.sets[i]?.some(x=>!x.done)))openGuide()}
+ if(k==='go'){const o=dayOf(b.dataset.k);vw=o&&o.id!=='frei'&&(o.block||'b1')!==act()?o.block:null;setDays();cur=b.dataset.k;edit=false;show('train');const d=draft();if(order(d).some(i=>d.sets[i]?.some(x=>!x.done)))openGuide()}
  if(k==='other')chooseTrain();if(k==='plan')planDay(hd);if(k==='view')planView(blockOn(hd)||act(),monday(hd));if(k==='see')trainView(hd);if(k==='bf')bfSheet(hd);if(k==='starter')starter();if(k==='own'){show('train')}if(k==='file')$('planf').click();if(k==='block')blockSheet();if(k==='hist')show('hist');if(k==='stat'){sub='stat';show('prog')}if(k==='cmp'){sub='weeks';show('prog')}});
 
 /* ---- Reiter Plan: die Woche von Montag bis Sonntag ---- */
 let pw=0;
 const long=d=>new Date(...d.split('-').map((v,i)=>i===1?v-1:+v)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
-function plan(){const v=$('v-plan'),b=bl().find(z=>z.id===act()),w=addW(mon0(),pw),D=inBlock(act()),td=today();
+function plan(){const v=$('v-plan'),w=addW(mon0(),pw),bk=blockOn(ymd(w)),pb=bk||act(),D=inBlock(pb),td=today();
  if(!allDays.length){v.innerHTML='<h2>Plan</h2><p style="margin:10px 0 16px">Du hast noch keinen Trainingsplan.</p><button class="p" data-p="new">Plan erstellen</button>';return}
- const rows=WD.map((n,i)=>{const d=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i)),P=planOn(d),S=sess.filter(s=>s.date===d),mv=Array.isArray(cfg.moves?.[d]),nm=S.length?S.map(s=>s.dayName):P.map(x=>x.name);
-  return`<button class="pw ${nm.length?'':'no'} ${S.length?'ok':''} ${d===td?'td':''}" data-p="day" data-d="${d}"><span><b>${n.slice(0,2)}</b><span class="mut">${dm(d)}</span></span><i></i><span><b>${esc(nm.join(' + '))||'Ruhetag'}</b><span class="mut">${S.length?'Geschafft':P.length?P.reduce((a,x)=>a+x.ex.filter(e=>exs[e]).length,0)+' Übungen'+(d<td?', nicht eingetragen':''):d<td?'':'Tippen zum Planen'}${mv&&!S.length?(nm.length||d>=td?', ':'')+'nur diese Woche':''}</span></span><span class="mut">${d===td?'Heute':''}</span></button>`}).join('');
- const off=D.filter(d=>!wdsOf(d).length),nx=nextRot(),dl=isDel(ymd(w)),bo=bl().find(z=>z.id===blockOn(ymd(w)));
- v.innerHTML=`<div class="row"><h2 class="g">Plan</h2><button data-p="cal">Kalender</button></div><p style="margin-top:6px"><button class="t" data-p="block" style="padding-inline:0;min-height:36px">${esc(blkLabel(act()))}</button></p>
- <div class="seg"><button data-p="fix" class="g" aria-pressed="${!b.rot}">Feste Wochentage</button><button data-p="rot" class="g" aria-pressed="${!!b.rot}">Rotation</button></div>
- <p class="mut">${b.rot?'Du trainierst der Reihe nach, egal an welchem Wochentag.':'Jede Woche dieselben Trainings an denselben Tagen. Einzelne Tage kannst du trotzdem verschieben.'}</p>
- ${b.rot?`<h3 style="margin-top:18px">Reihenfolge</h3>${D.length?[...D.slice(D.indexOf(nx)),...D.slice(0,D.indexOf(nx))].map((d,i)=>`<button class="pw ${i?'no':''}" data-p="go" data-k="${esc(d.id)}"><span class="mut">${i?i+1+'.':'<b>Jetzt</b>'}</span><i></i><span><b>${esc(d.name)}</b><span class="mut">${d.ex.filter(e=>exs[e]).length} Übungen</span></span><span></span></button>`).join(''):''}<h3 style="margin-top:24px">Diese Woche</h3>`:''}
- <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button data-p="prev" aria-label="Woche davor">‹</button><p class="g" style="text-align:center;font-weight:600">${pw===0?'Diese Woche':pw===1?'Nächste Woche':pw===-1?'Letzte Woche':''}${pw>=-1&&pw<=1?', ':''}${dm(ymd(w))} bis ${dm(ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+6)))}${dl?'<br><span class="up">Deload</span>':''}${bo&&bo.id!==act()?`<br><span class="mut" style="font-weight:400">${esc(bo.name)}</span>`:''}</p><button data-p="next" aria-label="Woche danach">›</button></div>
+ const rows=WD.map((n,i)=>{const d=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i)),P=planOn(d),S=sess.filter(s=>s.date===d),mv=d>=td&&!!mvOn(d),nm=S.length?S.map(s=>s.dayName):P.map(x=>x.name);
+  return`<button class="pw ${nm.length?'':'no'} ${S.length?'ok':''} ${d===td?'td':''}" data-p="day" data-d="${d}"><span><b>${n.slice(0,2)}</b><span class="mut">${dm(d)}</span></span><i></i><span><b>${esc(nm.join(' + '))||(d<td?'Kein Training':mv||bk&&D.some(x=>wdsOf(x).length)?'Ruhetag':'Nichts geplant')}</b><span class="mut">${S.length?'Geschafft':P.length?P.reduce((a,x)=>a+x.ex.filter(e=>exs[e]).length,0)+' Übungen'+(d<td?', nicht eingetragen':''):d<td?'':'Tippen zum Planen'}${mv&&!S.length?(nm.length||d>=td?', ':'')+'nur dieses Mal':''}</span></span><span class="mut">${d===td?'Heute':''}</span></button>`}).join('');
+ const off=D.filter(d=>!wdsOf(d).length),nx=nextRot(),dl=isDel(ymd(w));
+ v.innerHTML=`<div class="row"><h2 class="g">Plan</h2><button data-p="cal">Kalender</button></div><p style="margin-top:6px"><button class="t" data-p="block" style="padding-inline:0;min-height:36px">${esc(blkLabel(pb))}</button></p>
+ <p class="mut">${!bk?'Diese Woche liegt außerhalb deiner Blöcke. Im Saisonplan kannst du einen Block verlängern oder einen neuen planen.':off.length<D.length?'Deine festen Tage gelten jede Woche im Block. Einzelne Tage kannst du trotzdem verschieben.':'Noch keine festen Tage. Bis dahin schlägt dir die App immer das nächste Training der Reihe nach vor'+(nx&&pb===act()?': <b>'+esc(nx.name)+'</b>':'')+'.'}</p>
+ <div class="row" style="margin-top:12px"><button class="g" data-p="wds">Wochentage festlegen</button></div>
+ <div class="row" style="margin-top:14px;flex-wrap:nowrap"><button data-p="prev" aria-label="Woche davor">‹</button><p class="g" style="text-align:center;font-weight:600">${pw===0?'Diese Woche':pw===1?'Nächste Woche':pw===-1?'Letzte Woche':''}${pw>=-1&&pw<=1?', ':''}${dm(ymd(w))} bis ${dm(ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+6)))}${dl?'<br><span class="up">Deload</span>':''}</p><button data-p="next" aria-label="Woche danach">›</button></div>
  ${rows}
- ${!b.rot&&off.length?`<p style="margin-top:14px">Noch ohne Wochentag: <b>${off.map(d=>esc(d.name)).join(', ')}</b></p>`:''}
+ ${off.length&&off.length<D.length?`<p style="margin-top:14px">Noch ohne Wochentag: <b>${off.map(d=>esc(d.name)).join(', ')}</b></p>`:''}
  <h3 style="margin-top:26px">Deine Trainings im Block</h3>${D.map(d=>`<button class="pick" data-p="edit" data-k="${esc(d.id)}"><span>${esc(d.name)}<br><span class="mut" style="font-weight:400">${wdsOf(d).map(v=>WD[v].slice(0,2)).join(', ')||'Offen'}, ${d.ex.filter(e=>exs[e]).length} Übungen</span></span><b>Bearbeiten</b></button>`).join('')||'<p class="mut">Noch keine</p>'}
  <div class="row" style="margin-top:14px"><button data-p="add">Neuer Tag</button><button data-p="share">Plan teilen</button></div>`}
 /* Einen Tag der Woche belegen: jede Woche oder nur dieses Mal */
-function planDay(d){const cand=blockOn(d)||act(),D=inBlock(cand),P=planOn(d),S=sess.filter(s=>s.date===d),wd=WD[wdx(d)],rot=bl().find(z=>z.id===cand)?.rot,w=monday(d),td=today();let on=new Set(P.map(x=>x.id));
+function planDay(d){const cand=blockOn(d)||act(),D=inBlock(cand),P=planOn(d),S=sess.filter(s=>s.date===d),wd=WD[wdx(d)],inn=!!blockOn(d),w=monday(d),td=today(),wk=()=>D.filter(x=>wdsOf(x).includes(wdx(d))).map(x=>x.id);let tch=false,on=new Set(P.map(x=>x.id));
  if(!D.length){planBlock(cand);return}
  const f=form(`<h2>${long(d)}</h2>${S.length?`<p class="up">Geschafft: ${S.map(s=>esc(s.dayName)).join(', ')}</p>`:''}<p>Was trainierst du? Du kannst auch zwei Trainings wählen.</p><div id="pd-l" style="display:grid;gap:8px"></div>
- ${rot?'':`<label>Gilt<select id="pd-w"><option value="one">Nur an diesem Tag</option><option value="all" ${Array.isArray(cfg.moves?.[d])||d<td?'':'selected'}>Jede Woche am ${wd}</option></select></label>`}
+ ${!inn?`<p class="mut">Dieser Tag liegt außerhalb deiner Blöcke, darum gilt die Auswahl nur für diesen Tag.</p>`:`<label>Gilt<select id="pd-w"><option value="one">Nur an diesem Tag</option><option value="all" ${mvOn(d)||d<td||[...on].sort().join()!==wk().sort().join()?'':'selected'}>Jede Woche am ${wd}</option></select></label>`}
  <div class="row"><button class="p g">Speichern</button><button type="button" data-x>Abbrechen</button></div>
  ${P.length&&!S.length?`<label>Nur dieses Mal verschieben auf<select id="pd-m"><option value="">Tag wählen</option>${WD.map((n,i)=>{const z=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i));return z===d?'':`<option value="${z}">${n}, ${dm(z)}${planOn(z).length?' ('+esc(planOn(z).map(x=>x.name).join(', '))+')':''}</option>`}).join('')}</select></label>`:''}
- <div class="row">${d===td&&!S.length?'<button type="button" id="pd-go">Jetzt trainieren</button>':''}${d<td&&!S.length?'<button type="button" id="pd-bf">Nachtragen</button>':''}${S.length?'<button type="button" id="pd-tr">Training ansehen</button>':''}${Array.isArray(cfg.moves?.[d])?'<button type="button" class="t" id="pd-r">Ausnahme aufheben</button>':''}</div>`,async()=>{const ids=D.filter(x=>on.has(x.id)).map(x=>x.id);
-  if(!rot&&$('pd-w').value==='all'){const i=wdx(d);for(const x of D){const s=wdsOf(x),h=s.includes(i);if(h!==on.has(x.id)){x.wds=on.has(x.id)?[...s,i]:s.filter(v=>v!==i);if(!await saveDay(x))return}}if(cfg.moves?.[d]&&!await setMoves({[d]:null}))return}
-  else if(!await setMoves({[d]:ids}))return;$('dlg').close();show(view==='home'?'home':'plan',true)});
+ <div class="row">${d===td&&!S.length?'<button type="button" id="pd-go">Jetzt trainieren</button>':''}${d<td&&!S.length?'<button type="button" id="pd-bf">Nachtragen</button>':''}${S.length?'<button type="button" id="pd-tr">Training ansehen</button>':''}${wkDays(d).some(k=>mvOn(k))?'<button type="button" class="t" id="pd-r">Diese Woche wieder wie im Plan</button>':''}</div>`,async()=>{const ids=D.filter(x=>on.has(x.id)).map(x=>x.id);
+  if(inn&&$('pd-w').value==='all'){const i=wdx(d);for(const x of D){const s=wdsOf(x);if(!await setWds(x,on.has(x.id)?[...s,i]:s.filter(v=>v!==i)))return}if(!await clearMv([i]))return}
+  else if(!await setMoves({[d]:mvs(d,ids)}))return;$('dlg').close();show(view==='home'?'home':'plan',true)});
  const draw=()=>$('pd-l').innerHTML=D.map(x=>`<button type="button" class="bk" data-z="${esc(x.id)}" aria-pressed="${on.has(x.id)}"><span class="g">${esc(x.name)}</span><span>${x.ex.filter(e=>exs[e]).length} Übungen</span></button>`).join('')+`<button type="button" class="bk" data-z="" aria-pressed="${!on.size}"><span class="g">Ruhetag</span></button>`;draw();
- $('pd-l').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;const k=b.dataset.z;if(!k)on.clear();else on.has(k)?on.delete(k):on.add(k);draw()};
- if($('pd-m'))$('pd-m').onchange=async e=>{const z=e.target.value;if(!z)return;const ids=P.map(x=>x.id);if(await setMoves({[d]:[],[z]:[...new Set([...planOn(z).map(x=>x.id),...ids])]})){$('dlg').close();show(view==='home'?'home':'plan',true);toast(`${P.map(x=>x.name).join(' und ')} auf ${WD[wdx(z)]} verschoben, nur dieses Mal.`)}};
+ $('pd-l').onclick=e=>{const b=e.target.closest('[data-z]');if(!b)return;const k=b.dataset.z;if(!k)on.clear();else on.has(k)?on.delete(k):on.add(k);tch=true;draw()};
+ if($('pd-w'))$('pd-w').onchange=e=>{if(!tch){on=new Set(e.target.value==='all'?wk():P.map(x=>x.id));draw()}};
+ if($('pd-m'))$('pd-m').onchange=async e=>{const z=e.target.value;if(!z)return;const ids=P.map(x=>x.id);if(await setMoves({[d]:mvs(d,[]),[z]:mvs(z,[...new Set([...planOn(z).map(x=>x.id),...ids])])})){$('dlg').close();show(view==='home'?'home':'plan',true);toast(`${P.map(x=>x.name).join(' und ')} auf ${WD[wdx(z)]} verschoben, nur dieses Mal.`)}};
  if($('pd-go'))$('pd-go').onclick=()=>{$('dlg').close();const x=D.find(z=>on.has(z.id));vw=null;setDays();cur=x?days.find(z=>z.id===x.id)?.id||cur:'frei';edit=false;show('train')};
- if($('pd-bf'))$('pd-bf').onclick=()=>bfSheet(d);if($('pd-tr'))$('pd-tr').onclick=()=>trainView(d);if($('pd-r'))$('pd-r').onclick=async()=>{if(await setMoves({[d]:null})){$('dlg').close();show(view==='home'?'home':'plan',true)}}}
+ if($('pd-bf'))$('pd-bf').onclick=()=>bfSheet(d);if($('pd-tr'))$('pd-tr').onclick=()=>trainView(d);if($('pd-r'))$('pd-r').onclick=async()=>{if(await setMoves(Object.fromEntries(wkDays(d).map(k=>[k,null])))){$('dlg').close();show(view==='home'?'home':'plan',true)}}}
+/* Alle festen Wochentage eines Blocks auf einen Blick */
+function daysSheet(id,cal){const D=inBlock(id),W=new Map(D.map(d=>[d.id,new Set(wdsOf(d))]));if(!D.length){planBlock(id);return}
+ const f=form(`<h2>Wochentage</h2><p>${esc(bl().find(b=>b.id===id).name)}. Tippe an, an welchen Tagen du was trainierst. Das gilt ab heute jede Woche.</p><div id="ds"></div><div class="row"><button class="p g">Speichern</button><button type="button" data-x>Abbrechen</button></div>`,async()=>{const I=new Set();
+  for(const d of D){const n=[...W.get(d.id)].sort((a,b)=>a-b),o=wdsOf(d);for(const i of[0,1,2,3,4,5,6])if(o.includes(i)!==n.includes(i))I.add(i);if(!await setWds(d,n))return}if(I.size&&!await clearMv([...I]))return;
+  if(cal)calSheet();else{$('dlg').close();show('plan',true)}toast('Wochentage gespeichert.')});
+ $('ds').innerHTML=D.map(d=>`<div style="margin-top:16px"><span style="font-weight:600">${esc(d.name)}</span><div class="mc">${WD.map((n,i)=>`<button type="button" data-k="${esc(d.id)}" data-w="${i}" aria-pressed="${W.get(d.id).has(i)}" aria-label="${esc(d.name)} am ${n}">${n.slice(0,2)}</button>`).join('')}</div></div>`).join('');
+ $('ds').onclick=e=>{const b=e.target.closest('[data-w]');if(!b)return;const s=W.get(b.dataset.k),i=+b.dataset.w;s.has(i)?s.delete(i):s.add(i);b.setAttribute('aria-pressed',s.has(i))}}
 $('v-plan').addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b)return;const p=b.dataset.p;
- if(p==='day')planDay(b.dataset.d);if(p==='prev'||p==='next'){pw+=p==='next'?1:-1;plan()}if(p==='cal'){calB=4;calSheet()}if(p==='block')blockSheet();if(p==='share')savePlan(true);if(p==='add'||p==='new'){vw=null;setDays();p==='add'?newDay():show('train')}
- if(p==='fix'||p==='rot'){if(await setBlock(act(),{rot:p==='rot'}))plan()}
+ if(p==='day')planDay(b.dataset.d);if(p==='prev'||p==='next'){pw+=p==='next'?1:-1;plan()}if(p==='cal'){calB=4;calSheet()}if(p==='block')blockSheet();if(p==='share')savePlan(true);if(p==='add'||p==='new'){const o=blockOn(ymd(addW(mon0(),pw)));vw=o&&o!==act()?o:null;setDays();p==='add'?newDay():show('train')}
+ if(p==='wds')daysSheet(blockOn(ymd(addW(mon0(),pw)))||act());
  if(p==='go'){vw=null;setDays();cur=b.dataset.k;edit=false;show('train')}
- if(p==='edit'){vw=null;setDays();cur=b.dataset.k;scope='block';edit=true;show('train')}});
+ if(p==='edit'){const o=dayOf(b.dataset.k)?.block||'b1';vw=o!==act()?o:null;setDays();cur=b.dataset.k;scope='block';edit=true;show('train')}});
 
 /* ---- Statistik ---- */
 let sm='sets',sr='w',so=0;
