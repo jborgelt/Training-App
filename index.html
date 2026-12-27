@@ -72,7 +72,7 @@ section{padding-top:20px}
 .cx button{min-height:40px;font-size:15px;padding-block:4px;padding-inline:0}
 .pick{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 0;text-align:start;font-weight:500}.pick b{flex:none;text-align:end}
 .pick[aria-pressed=true]{color:var(--acc)}.seg{display:flex;gap:4px;margin:12px 0;flex-wrap:wrap}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-#chart,.mini{display:block;width:100%;height:250px}.mini{height:124px;margin-top:8px}#chart text,.mini text{font-size:13px;fill:var(--mut)}
+#chart{display:block;width:100%;height:250px}#chart text{font-size:13px;fill:var(--mut)}
 details{border-bottom:1px solid var(--line)}summary{padding:14px 0;cursor:pointer;font-weight:600}
 .li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.li span:last-child{text-align:end}
 dialog{border:0;border-radius:14px;background:var(--bg);color:var(--ink);width:min(520px,calc(100vw - 24px));max-height:88dvh;overflow:auto;padding:20px}
@@ -82,9 +82,9 @@ label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{m
 #toast button{background:none;color:inherit;text-decoration:underline}
 </style>
 <section id="v-train"></section>
+<section id="v-rm" hidden></section>
 <section id="v-prog" hidden></section>
 <section id="v-hist" hidden></section>
-<section id="v-rm" hidden></section>
 <section id="v-set" hidden></section>
 </main>
 <button id="rest" hidden aria-label="Pausenuhr ausblenden"></button>
@@ -108,7 +108,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 03:26';
+window.APPV='27.12.2026 03:32';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -336,7 +336,7 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
  if(a==='add'){S.push(ghost(S.at(-1)));keep();redo()}
  if(a==='less'){const x=S.pop();redo();x.done?touch(d):keep();if(x.done)toast('Geschaffter Satz entfernt.','Rückgängig',()=>{S.push(x);touch(d);train()})}
  if(a==='note'){const n=$('n-'+id);n.hidden=false;n.focus()}
- if(a==='chart'){vb=day.block||'b1';pd=cur;openEx=id;show('prog');document.querySelector(`#v-prog [data-cx="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'})}
+ if(a==='chart'){vb=day.block||'b1';pd=cur;openEx=id;show('prog');if(!has(exs[id],'rm'))document.querySelector(`#v-prog [data-cx="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'})}
  if(a==='finish'){if(!live(d)&&!d.edit){toast('Hak zuerst mindestens einen Satz ab.');return}
   b.disabled=true;d.dirty=true;if(await flush(d)){delete drafts[cur];keep();if(!days.some(x=>x.id===cur))cur=days[0]?.id||null;restT=0;tick();toast('Training gespeichert.');vb=null;pd=cur;show('prog')}else b.disabled=false}
  if(a==='edit'){edit=true;train();scrollTo(0,0)}
@@ -360,7 +360,6 @@ function tick(){const s=Math.floor((Date.now()-restT)/1000),on=restT&&s<1200;$('
 setInterval(tick,1000);$('rest').onclick=()=>{restT=0;tick()};
 
 /* ---- Verlauf ---- */
-let pts=[];
 const rmPts=id=>{const e=exs[id];return log(id).filter(h=>norm(h)&&h.it.load===e.load&&h.it.unit===e.unit).map(h=>({d:h.s.date,bw:h.s.bw,v:sides(e).map(s=>val(h.it,h.s.bw,'rm',s))})).filter(p=>p.v.some(x=>x!=null))};
 let pd=null,openEx=null;
 const done=id=>{const run=Object.values(drafts).filter(d=>!d.edit&&live(d)).map(d=>d.id);return log(id).filter(h=>!run.includes(h.s.id)).reverse()};
@@ -372,24 +371,24 @@ function prog(){const v=$('v-prog');if(!bl().some(b=>b.id===vb))vb=act();const d
  <div class="seg">${days.map(d=>`<button data-pd="${esc(d.id)}" aria-pressed="${d.id===pd}">${esc(d.short||d.name)}</button>`).join('')}${rest.length?`<button data-pd="rest" aria-pressed="${pd==='rest'}">Weitere</button>`:''}</div>
  ${ids.map(id=>{const H=done(id),N=H.filter(norm),c=N.length>1?cmp(N[0],N[1]):null,o=openEx===id;return`<div class="cx" data-cx="${esc(id)}"><div class="hd"><h3>${esc(exs[id].name)}</h3>${c?`<span class="${c.d>0?'up':'mut'}">${c.t}</span>`:''}</div>
  ${H.length?H.slice(0,o?60:3).map((h,i)=>`<div class="wk ${i?'':'now'}"><span>${o||i>2?dm(h.s.date,1):week(h.s.date)}</span><span>${esc(short(h.it))}${norm(h)?'':' <span class="mut" style="font-weight:400">Deload</span>'}${o&&h.it.note?`<br><span class="mut" style="font-weight:400">${esc(h.it.note)}</span>`:''}</span></div>`).join(''):'<p class="mut">Noch kein Eintrag</p>'}
- ${H.length>3||o?`<button class="t" data-open="${esc(id)}" aria-expanded="${o}">${o?'Weniger zeigen':`Alle ${H.length} zeigen`}</button>`:''}${new Set(rmPts(id).map(p=>p.d)).size>1?`<p class="mut" style="margin-top:8px">1RM ${exs[id].load==='ext'?'in kg':exs[id].load==='plus'?'als Zusatzgewicht in kg':'in kg, minus heißt Hilfe'}</p><svg class="mini" data-pl="${esc(id)}" role="img" aria-label="1RM-Verlauf ${esc(exs[id].name)}"></svg>`:''}</div>`}).join('')}`;
- chartRO.disconnect();for(const g of v.querySelectorAll('[data-pl]'))plot(g,rmPts(g.dataset.pl),exs[g.dataset.pl])}
-function rmv(){const v=$('v-rm'),seen=new Set(),ids=[...days.flatMap(d=>d.ex),...Object.keys(exs)].filter(i=>exs[i]&&has(exs[i],'rm')&&!seen.has(i)&&seen.add(i));
- const R=ids.map(id=>{const e=exs[id];return{id,e,P:rmPts(id)}}).filter(r=>r.P.length);
- if(!R.length){pts=[];v.innerHTML='<h2>1RM</h2><p style="margin-top:8px">Sobald du Sätze mit Gewicht abhakst und oben im Training dein Körpergewicht einträgst, siehst du hier dein geschätztes Maximum.</p>';return}
- const r=R.find(x=>x.id===px)||R[0],e=r.e,L=r.P.at(-1);px=r.id;pts=r.P;
+ ${H.length>3||o?`<button class="t" data-open="${esc(id)}" aria-expanded="${o}">${o?'Weniger zeigen':`Alle ${H.length} zeigen`}</button>`:''}</div>`}).join('')}`;}
+function rmv(){const v=$('v-rm'),ids=[...new Set([...days.flatMap(d=>d.ex),...Object.keys(exs)])].filter(i=>exs[i]&&has(exs[i],'rm'));
+ if(!ids.length){v.innerHTML='';return}
+ if(!ids.includes(px))px=ids.find(i=>rmPts(i).length)||ids[0];
+ const e=exs[px],pts=rmPts(px),L=pts.at(-1);chartRO.disconnect();
+ const sel=`<label>1RM-Verlauf<select id="px">${ids.map(i=>`<option value="${esc(i)}" ${i===px?'selected':''}>${esc(exs[i].name)}</option>`).join('')}</select></label>`;
+ if(!L){v.innerHTML=sel+`<p style="margin:14px 0 8px">${done(px).some(norm)&&e.load!=='ext'?'Für das 1RM fehlt dein Körpergewicht. Trag es oben im Training ein.':'Sobald du bei dieser Übung einen Satz abhakst, siehst du hier dein geschätztes 1RM.'}</p>`;return}
  const best=max(pts.map(p=>max(p.v))),df=pts.length>1?max(L.v)-max(pts[0].v):null,b=e.load==='ext'?null:base(e,L.bw),q=b?(b+max(L.v))/b*100:null;
- v.innerHTML=`<h2>${esc(e.name)}</h2><p class="big">${rmTxt(e,max(L.v))}</p><p class="mut">geschätztes 1RM am ${dm(L.d,1)}</p>
+ v.innerHTML=`${sel}<p class="big">${rmTxt(e,max(L.v))}</p><p class="mut">geschätztes 1RM am ${dm(L.d,1)}</p>
  ${q?`<p style="margin-top:6px">${e.load==='minus'?(q<100?`Du bewegst ${nf(q,0)} % deines Körpergewichts. Bei 100 % brauchst du keine Hilfe mehr.`:'Rechnerisch schaffst du eine Wiederholung ohne Hilfe.'):`Das sind ${nf(q,0)} % deines Körpergewichts, Körper mitgerechnet.`}</p>`:''}
  <div class="fig"><div><b>${rmTxt(e,best)}</b><span class="mut">Bestwert</span></div><div><b>${df==null?'–':(df>0?'+':df<0?'−':'±')+nf(Math.abs(df))+' kg'}</b><span class="mut">seit dem Start</span></div><div><b>${pts.length}</b><span class="mut">Trainings</span></div></div>
- <svg id="chart" role="img" aria-label="1RM-Verlauf ${esc(e.name)}"></svg>
- <h3 style="margin:22px 0 4px">Alle Übungen</h3>${R.map(x=>`<button class="pick" data-px="${esc(x.id)}" aria-pressed="${x.id===px}"><span>${esc(x.e.name)}</span><b>${rmTxt(x.e,max(x.P.at(-1).v))}</b></button>`).join('')}`;
- chartRO.disconnect();plot($('chart'),pts,e)}
+ <svg id="chart" role="img" aria-label="1RM-Verlauf ${esc(e.name)}"></svg>`;
+ plot($('chart'),pts,e)}
 const plots=new WeakMap();
 function plot(g,pts,e){plots.set(g,[pts,e]);chartRO.observe(g)}
-function chart(g){const[pts,e]=plots.get(g)||[];if(!pts?.length||!g.clientWidth)return;const small=g.classList.contains('mini'),W=g.clientWidth,H=small?124:250,l=46,r=52,t=16,b=30,A=pts.flatMap(p=>p.v.filter(x=>x!=null)),two=pts[0]?.v.length>1;
- let lo=Math.min(...A),hi=Math.max(...A);if(e.load==='minus'&&!small)hi=Math.max(hi,0);if(hi-lo<2){lo-=1;hi+=1}
- const raw=(hi-lo)/(small?2:4),p10=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(k=>k*p10).find(k=>k>=raw);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+function chart(g){const[pts,e]=plots.get(g)||[];if(!pts?.length||!g.clientWidth)return;const W=g.clientWidth,H=250,l=46,r=52,t=16,b=30,A=pts.flatMap(p=>p.v.filter(x=>x!=null)),two=pts[0]?.v.length>1;
+ let lo=Math.min(...A),hi=Math.max(...A);if(e.load==='minus')hi=Math.max(hi,0);if(hi-lo<2){lo-=1;hi+=1}
+ const raw=(hi-lo)/4,p10=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(k=>k*p10).find(k=>k>=raw);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
  const T=s=>{const[y,m,d]=s.split('-');return new Date(+y,m-1,+d).getTime()},x0=T(pts[0].d),x1=T(pts.at(-1).d),X=s=>x1===x0?(l+W-r)/2:l+(T(s)-x0)/(x1-x0)*(W-l-r),Y=v=>t+(hi-v)/(hi-lo)*(H-t-b);
  let o='';for(let v=lo;v<=hi+st/9;v+=st){const z=Math.abs(v)<1e-9;o+=`<line x1="${l}" x2="${W-r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${z&&lo<0?'var(--ink)':'var(--line)'}"/><text x="${l-8}" y="${Y(v)+4}" text-anchor="end">${nf(z?0:v,1)}</text>`}
  if(lo<0&&hi>=0&&e.load==='minus')o+=`<text x="${l+4}" y="${Y(0)+16}" style="fill:var(--ink)">ohne Hilfe</text>`;
@@ -402,7 +401,7 @@ function chart(g){const[pts,e]=plots.get(g)||[];if(!pts?.length||!g.clientWidth)
 const chartRO=new ResizeObserver(E=>E.forEach(x=>chart(x.target)));
 $('v-prog').addEventListener('change',e=>{if(e.target.id==='vb'){vb=e.target.value;pd=openEx=null;prog()}});
 $('v-prog').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pd)pd=b.dataset.pd,openEx=null;else openEx=openEx===b.dataset.open?null:b.dataset.open;prog()});
-$('v-rm').addEventListener('click',e=>{const b=e.target.closest('[data-px]');if(b){px=b.dataset.px;rmv();scrollTo(0,0)}});
+$('v-rm').addEventListener('change',e=>{if(e.target.id==='px'){px=e.target.value;rmv()}});
 
 /* ---- Trainings ---- */
 function hist(){$('v-hist').innerHTML=`<h2>Trainings</h2>`+([...sess].reverse().slice(0,200).map(s=>`<details data-s="${esc(s.id)}"><summary>${dm(s.date,1)}, ${esc(s.dayName)}${isDel(s.date)?', Deload':''}${bl().length>1&&s.blockName?`<br><span class="mut" style="font-weight:400">${esc(s.blockName)}</span>`:''}</summary>${s.bw?`<p class="mut">Körpergewicht ${nf(s.bw)} kg</p>`:''}${(s.items||[]).map(it=>`<div class="li"><span>${esc(it.name)}${it.note?`<br><span class="mut">${esc(it.note)}</span>`:''}</span><span>${it.sets.map(x=>esc(setTxt(it,x))).join('<br>')}</span></div>`).join('')}<div class="row" style="padding:10px 0"><button data-h="edit">Ändern</button><button class="t" data-h="del">Löschen</button></div></details>`).join('')||'<p style="margin-top:10px">Noch kein Training gespeichert. Hak im Bereich Training deinen ersten Satz ab.</p>')}
@@ -428,7 +427,7 @@ function setv(){$('v-set').innerHTML=`<h2 style="margin-top:14px">1RM-Formel</h2
  <h3 style="margin-top:26px">Version</h3><p style="margin-top:8px">Du hast Version ${window.APPV}.</p><button id="upd" style="margin-top:10px">Nach Update suchen</button>`;calc()}
 function calc(){const bw=num($('c-bw').value),kg=num($('c-kg').value.replace('−','-'))||0,r=num($('c-r').value);$('c-out').innerHTML=Object.values(FORM).map(([n,f])=>{const s=bw+kg,t=bw&&r>=1&&s>0?(r===1?s:f(s,r)):null;return`<div class="li"><span>${n}</span><span><b>${t==null?'–':rmTxt({load:'plus'},t-bw)}</b></span></div>`}).join('')}
 $('v-set').addEventListener('input',e=>{if(e.target.id.startsWith('c-'))calc()});
-$('v-set').addEventListener('change',e=>{if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({});rmv()}});
+$('v-set').addEventListener('change',e=>{if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({})}});
 $('v-set').addEventListener('click',async e=>{if(e.target.id!=='csv')return;const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',R=[['Datum','Block','Deload','Tag','Körpergewicht','Übung','Belastung','Satz','kg','Links','Rechts/beide','Einheit','Notiz']];
  for(const s of sess)for(const it of s.items||[])it.sets.forEach((x,i)=>R.push([s.date,s.blockName,isDel(s.date)?'ja':'',s.dayName,inp(s.bw),it.name,LOAD[it.load],i+1,inp(x.kg),inp(x.l),inp(x.r),it.unit==='sec'?'Sek.':'Wdh.',it.note]));
  try{await navigator.clipboard.writeText(R.map(r=>r.map(q).join(';')).join('\n'));toast('Kopiert.')}catch{toast('Kopieren wurde vom Browser blockiert.')}});
@@ -444,16 +443,16 @@ $('v-set').addEventListener('click',async e=>{const i=e.target.id;
 $('v-set').addEventListener('change',e=>{if(e.target.id==='resf')$('resq').hidden=!e.target.files.length});
 
 /* ---- Navigation und Start ---- */
-const VIEWS={train:['Training',train],prog:['Verlauf',prog],hist:['Trainings',hist],set:['1RM',()=>{rmv();setv()}]};
+const VIEWS={train:['Training',train],prog:['Verlauf',()=>{rmv();prog()}],hist:['Trainings',hist],set:['Info',setv]};
 $('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}">${v[0]}</button>`).join('');
-function show(v,stay){view=v=VIEWS[v]?v:'prog';for(const k in VIEWS)$('v-'+k).hidden=k!==v;$('v-rm').hidden=v!=='set';for(const b of $('nav').children)b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');document.querySelector('header').hidden=v!=='train';head();VIEWS[v][1]();tick();if(!stay)scrollTo(0,0)}
+function show(v,stay){view=v=VIEWS[v]?v:'prog';for(const k in VIEWS)$('v-'+k).hidden=k!==v;$('v-rm').hidden=v!=='prog';for(const b of $('nav').children)b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');document.querySelector('header').hidden=v!=='train';head();VIEWS[v][1]();tick();if(!stay)scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
 $('days').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.day;edit=false;ls.set('cur',cur);show('train')}};
 /* neue Daten: nie neu zeichnen, während getippt wird */
 function fresh(){if(!got.days||!got.ex||!got.sessions)return;
  setDays();if(!days.some(x=>x.id===cur)&&!(dayOf(cur)&&drafts[cur]?.edit)){const last=sess.at(-1)?.day,i=days.findIndex(x=>x.id===last);const c=ls.get('cur');cur=(days.find(x=>live(drafts[x.id]))||(sess.length?days[(i+1)%days.length]:days.find(x=>x.id===c)||days[0]))?.id||null}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
- if(view==='set')rmv();else if(view==='hist')histKeep();else show(view,true)}
+ if(view==='set')return;if(view==='hist')histKeep();else show(view,true)}
 function histKeep(){const o=[...document.querySelectorAll('#v-hist details[open]')].map(d=>d.dataset.s);hist();for(const d of document.querySelectorAll('#v-hist details'))d.open=o.includes(d.dataset.s)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const d of Object.values(drafts))if(d.dirty)flush(d)});
 
