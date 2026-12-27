@@ -71,7 +71,8 @@ section{padding-top:20px}
 .wk{display:grid;grid-template-columns:112px minmax(0,1fr);gap:8px;padding-top:5px;font-size:15px;color:var(--mut)}.wk.now{color:var(--ink);font-weight:600}
 .cx button{min-height:40px;font-size:15px;padding-block:4px;padding-inline:0}
 .pick{display:flex;width:100%;justify-content:space-between;gap:12px;align-items:center;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:9px 0;text-align:start;font-weight:500}.pick b{flex:none;text-align:end}
-.pick[aria-pressed=true]{color:var(--acc)}.seg{display:flex;gap:4px;margin:12px 0;flex-wrap:wrap}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pick[aria-pressed=true]{color:var(--acc)}#sub{display:flex;border-bottom:1px solid var(--line);margin-top:8px}#sub button{flex:1;background:none;border-radius:0;color:var(--mut)}#sub button[aria-pressed=true]{color:var(--acc);box-shadow:inset 0 -3px var(--acc)}
+.seg{display:flex;gap:4px;margin:12px 0;flex-wrap:wrap}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 #chart{display:block;width:100%;height:250px}#chart text{font-size:13px;fill:var(--mut)}
 details{border-bottom:1px solid var(--line)}summary{padding:14px 0;cursor:pointer;font-weight:600}
 .li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.li span:last-child{text-align:end}
@@ -82,6 +83,7 @@ label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{m
 #toast button{background:none;color:inherit;text-decoration:underline}
 </style>
 <section id="v-train"></section>
+<div id="sub" hidden><button data-sub="weeks">Wochenvergleich</button><button data-sub="rm">1RM</button></div>
 <section id="v-rm" hidden></section>
 <section id="v-prog" hidden></section>
 <section id="v-hist" hidden></section>
@@ -108,7 +110,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 03:32';
+window.APPV='27.12.2026 03:36';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -336,9 +338,9 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
  if(a==='add'){S.push(ghost(S.at(-1)));keep();redo()}
  if(a==='less'){const x=S.pop();redo();x.done?touch(d):keep();if(x.done)toast('Geschaffter Satz entfernt.','Rückgängig',()=>{S.push(x);touch(d);train()})}
  if(a==='note'){const n=$('n-'+id);n.hidden=false;n.focus()}
- if(a==='chart'){vb=day.block||'b1';pd=cur;openEx=id;show('prog');if(!has(exs[id],'rm'))document.querySelector(`#v-prog [data-cx="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'})}
+ if(a==='chart'){vb=day.block||'b1';pd=cur;openEx=id;sub='weeks';show('prog');document.querySelector(`#v-prog [data-cx="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'})}
  if(a==='finish'){if(!live(d)&&!d.edit){toast('Hak zuerst mindestens einen Satz ab.');return}
-  b.disabled=true;d.dirty=true;if(await flush(d)){delete drafts[cur];keep();if(!days.some(x=>x.id===cur))cur=days[0]?.id||null;restT=0;tick();toast('Training gespeichert.');vb=null;pd=cur;show('prog')}else b.disabled=false}
+  b.disabled=true;d.dirty=true;if(await flush(d)){delete drafts[cur];keep();if(!days.some(x=>x.id===cur))cur=days[0]?.id||null;restT=0;tick();toast('Training gespeichert.');vb=null;pd=cur;sub='weeks';show('prog')}else b.disabled=false}
  if(a==='edit'){edit=true;train();scrollTo(0,0)}
  if(a==='editok'){edit=false;train();scrollTo(0,0)}
  if(a==='exedit')sheet(id);if(a==='exadd')sheet();if(a==='newday')newDay();
@@ -361,7 +363,8 @@ setInterval(tick,1000);$('rest').onclick=()=>{restT=0;tick()};
 
 /* ---- Verlauf ---- */
 const rmPts=id=>{const e=exs[id];return log(id).filter(h=>norm(h)&&h.it.load===e.load&&h.it.unit===e.unit).map(h=>({d:h.s.date,bw:h.s.bw,v:sides(e).map(s=>val(h.it,h.s.bw,'rm',s))})).filter(p=>p.v.some(x=>x!=null))};
-let pd=null,openEx=null;
+let pd=null,openEx=null,sub='weeks';
+$('sub').onclick=e=>{const b=e.target.closest('button');if(b){sub=b.dataset.sub;show('prog')}};
 const done=id=>{const run=Object.values(drafts).filter(d=>!d.edit&&live(d)).map(d=>d.id);return log(id).filter(h=>!run.includes(h.s.id)).reverse()};
 function prog(){const v=$('v-prog');if(!bl().some(b=>b.id===vb))vb=act();const days=inBlock(vb),inPlan=new Set(days.flatMap(d=>d.ex)),every=new Set(allDays.flatMap(d=>d.ex)),rest=Object.keys(exs).filter(i=>!every.has(i)&&log(i).length);
  if(pd==='rest'?!rest.length:!days.some(d=>d.id===pd))pd=days.find(d=>d.id===sess.at(-1)?.day)?.id||days[0]?.id||null;
@@ -443,9 +446,9 @@ $('v-set').addEventListener('click',async e=>{const i=e.target.id;
 $('v-set').addEventListener('change',e=>{if(e.target.id==='resf')$('resq').hidden=!e.target.files.length});
 
 /* ---- Navigation und Start ---- */
-const VIEWS={train:['Training',train],prog:['Verlauf',()=>{rmv();prog()}],hist:['Trainings',hist],set:['Info',setv]};
+const VIEWS={train:['Training',train],prog:['Verlauf',()=>sub==='rm'?rmv():prog()],hist:['Trainings',hist],set:['Info',setv]};
 $('nav').innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button data-v="${k}">${v[0]}</button>`).join('');
-function show(v,stay){view=v=VIEWS[v]?v:'prog';for(const k in VIEWS)$('v-'+k).hidden=k!==v;$('v-rm').hidden=v!=='prog';for(const b of $('nav').children)b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');document.querySelector('header').hidden=v!=='train';head();VIEWS[v][1]();tick();if(!stay)scrollTo(0,0)}
+function show(v,stay){view=v=VIEWS[v]?v:'prog';for(const k in VIEWS)$('v-'+k).hidden=k!==v;$('sub').hidden=v!=='prog';$('v-rm').hidden=v!=='prog'||sub!=='rm';if(sub==='rm')$('v-prog').hidden=true;for(const b of $('sub').children)b.setAttribute('aria-pressed',b.dataset.sub===sub);for(const b of $('nav').children)b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');document.querySelector('header').hidden=v!=='train';head();VIEWS[v][1]();tick();if(!stay)scrollTo(0,0)}
 $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
 $('days').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.day;edit=false;ls.set('cur',cur);show('train')}};
 /* neue Daten: nie neu zeichnen, während getippt wird */
