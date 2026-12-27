@@ -86,7 +86,7 @@ section{padding-top:20px}
 .cal p{margin:14px 0 4px}.cw,.cwh{display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 66px;gap:2px;align-items:center;width:100%;text-align:center;font-size:15px}
 .cw{min-height:46px;padding:4px 6px;margin-top:3px;border-radius:8px;font-weight:500;background:color-mix(in srgb,var(--c,var(--line)) 22%,var(--bg));border:2px solid transparent}.cwh{padding:0 6px;color:var(--mut);font-size:14px}
 .cw b{font-size:14px;font-weight:600;text-align:end}.cw.free{background:none;border-color:var(--line)}.cw.dl{border:2px dashed var(--c,var(--mut));background:none}.cw.past{opacity:.62}.cw.now{border:2px solid var(--ink);opacity:1}
-.cw span{display:grid;place-items:center;height:30px}.cw .x{background:var(--ink);color:var(--bg);border-radius:50%;width:30px;margin:auto}.cw .t{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;font-weight:600}
+.cw span{display:grid;place-items:center;height:30px}.cw .x{background:var(--ink);color:var(--bg);border-radius:50%;width:30px;margin:auto}.cw .pl{border:2px solid var(--ink);border-radius:50%;width:30px;margin:auto}.cw .t{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px;font-weight:600}
 .cbn{display:flex;align-items:center;gap:8px;font-weight:600}.cbn i{width:14px;height:14px;border-radius:4px;background:var(--c)}
 .sw{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0}.sw button{width:44px;padding:0;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line)}.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.sw label{width:auto}.sw input{width:64px;padding:4px;margin:0}
 .bn{background:var(--soft);border-radius:10px;padding:14px;margin-bottom:16px}
@@ -136,7 +136,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 06:03';
+window.APPV='27.12.2026 06:07';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -321,25 +321,34 @@ function renew(){for(const d of Object.values(drafts))if(!d.edit)for(const id in
 
 function form(html,ok){const D=$('dlg');D.innerHTML=`<form>${html}</form>`;const f=D.firstChild;f.onsubmit=e=>{e.preventDefault();ok()};for(const b of f.querySelectorAll('[data-x]'))b.onclick=()=>D.close();if(!D.open)D.showModal();D.scrollTop=0;return f}
 let calB=4;
+const wdDay=(b,i)=>b?inBlock(b).find(d=>wdOk(d.wd)===i):null;
+/* Wochentage für alle Tage eines Blocks auf einmal festlegen */
+function wdSheet(id,back){const D=inBlock(id),b=bl().find(z=>z.id===id);form(`<h2>Trainingstage</h2><p>An welchen Wochentagen trainierst du in „${esc(b.name)}“?</p>${D.map((d,i)=>`<label>${esc(d.name)}${wdSel('wd-'+i,d.wd)}</label>`).join('')||'<p>Dieser Block hat noch keinen Plan.</p>'}
+ ${bl().length>1?`<label>Anderer Block<select id="wd-b">${bl().map(z=>`<option value="${esc(z.id)}" ${z.id===id?'selected':''}>${esc(z.name)}</option>`).join('')}</select></label>`:''}
+ <div class="row"><button class="p g">Speichern</button><button type="button" id="wd-x">Zurück</button></div>`,async()=>{const V=D.map((d,i)=>wdRead($('wd-'+i).value)),S=V.filter(v=>v!=null);if(new Set(S).size<S.length){toast('Zwei Trainings liegen am selben Wochentag.');return}
+  for(let i=0;i<D.length;i++)if(wdOk(D[i].wd)!==V[i]){D[i].wd=V[i];if(!await saveDay(D[i]))return}calSheet()});
+ $('wd-x').onclick=()=>calSheet();if($('wd-b'))$('wd-b').onchange=e=>wdSheet(e.target.value)}
 function calSheet(keep){const D=$('dlg'),top=keep?D.scrollTop:0,t=mon0(),S=sched(),end=new Date(Math.max(addW(t,16),S.length?addW(S.at(-1).end,2):0)),tr=new Set(sess.map(s=>s.date)),td=today();
  const colr=x=>SW[[5,1,7,3,8,4,6,2][bl().findIndex(b=>b.id===x.b.id)%8]][0];let mo='',lb=null,H='';
  for(let w=addW(t,-calB);w<end;w=addW(w,1)){const k=ymd(w),x=S.find(y=>y.start<=w&&w<y.end),su=new Date(w.getFullYear(),w.getMonth(),w.getDate()+6),m=su.toLocaleDateString('de-DE',{month:'long',year:'numeric'}),dl=isDel(k);
   if(m!==mo){H+=`<p><b>${m}</b></p>`;mo=m}
   if(x&&x.b.id!==lb)H+=`<p class="cbn" style="--c:${colr(x)}"><i></i>${esc(x.b.name)}, ${wks(tAll(x))}</p>`;else if(!x&&lb&&w<addW(t,16))H+='<p class="mut">Nichts geplant</p>';lb=x?x.b.id:null;
-  H+=`<button type="button" class="cw ${x?'':'free'} ${dl?'dl':''} ${w<t?'past':+w===+t?'now':''}" data-wk="${k}" ${x?`style="--c:${colr(x)}"`:''} aria-label="Woche ab ${dm(k)}${x?', '+esc(x.b.name):''}${dl?', Deload':''}">${Array.from({length:7},(_,i)=>{const d=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i));return`<span data-d="${d}" class="${tr.has(d)?'x':''} ${d===td?'t':''}">${+d.slice(8)}</span>`}).join('')}<b>${dl?'Deload':x?'Wo. '+tIdx(x,w):''}</b></button>`}
+  H+=`<button type="button" class="cw ${x?'':'free'} ${dl?'dl':''} ${w<t?'past':+w===+t?'now':''}" data-wk="${k}" ${x?`style="--c:${colr(x)}"`:''} aria-label="Woche ab ${dm(k)}${x?', '+esc(x.b.name):''}${dl?', Deload':''}">${Array.from({length:7},(_,i)=>{const d=ymd(new Date(w.getFullYear(),w.getMonth(),w.getDate()+i));return`<span data-d="${d}" class="${tr.has(d)?'x':wdDay(x?x.b.id:!slot(act())&&w>=t?act():null,i)?'pl':''} ${d===td?'t':''}">${+d.slice(8)}</span>`}).join('')}<b>${dl?'Deload':x?'Wo. '+tIdx(x,w):''}</b></button>`}
  const f=form(`<div class="row"><h2 class="g">Kalender</h2><button type="button" data-x>Schließen</button></div><p>Tippe auf einen Tag, um den Plan anzusehen, ein Training nachzutragen oder einen Deload zu setzen.</p>
+ <button type="button" id="cal-w">Trainingstage festlegen</button>
  <div class="cal"><button type="button" class="t" id="cal-b">Frühere Wochen zeigen</button><div class="cwh">${['Mo','Di','Mi','Do','Fr','Sa','So',''].map(d=>`<span>${d}</span>`).join('')}</div>${H}</div>
- <p class="mut">Gefüllter Kreis: Training eingetragen. Gestrichelt: Deload. Dicker Rahmen: diese Woche.</p>
+ <p class="mut">Gefüllter Kreis: Training eingetragen. Leerer Kreis: Training geplant. Gestrichelt: Deload. Dicker Rahmen: diese Woche.</p>
  <h3>Deload-Vorschläge</h3><div class="two"><label>Last (%)<input id="dl-kg" inputmode="numeric" value="${dk()}"></label><label>Sätze (%)<input id="dl-s" inputmode="numeric" value="${ds()}"></label></div>
  <button type="button" id="cal-s">Saisonplan</button>`,()=>{});
- D.scrollTop=top;$('cal-b').onclick=()=>{calB+=12;calSheet()};$('cal-s').onclick=blockSheet;
+ D.scrollTop=top;$('cal-b').onclick=()=>{calB+=12;calSheet()};$('cal-s').onclick=blockSheet;$('cal-w').onclick=()=>wdSheet(act());
  const pc=(i,d)=>Math.min(100,Math.max(10,Math.round(num($(i).value)||d)));for(const i of['dl-kg','dl-s'])$(i).onchange=async()=>{const old=cfg;if(!await saveCfg({delKg:pc('dl-kg',90),delSets:pc('dl-s',50)}))cfg=old;$(i).value=i==='dl-kg'?dk():ds();renew();show(view,true)};
  for(const b of f.querySelectorAll('[data-wk]'))b.onclick=async e=>{if(await weekDel(b.dataset.wk,e.target.closest('[data-d]')?.dataset.d)){renew();show(view,true);calSheet(true)}}}
 /* Deload in einer Woche setzen, einschieben oder entfernen */
 async function weekDel(k,day){const w=monday(k),t=mon0(),x=sched().find(y=>y.start<=w&&w<y.end),S=sched(),past=w<t,n=x&&esc(x.b.name)&&x.b.name,i=x?wkDiff(w,x.start):-1,more=x&&S.some(y=>y.start>=x.end),nach=more?', spätere Blöcke rücken bei Bedarf nach':'',ti=`Woche ab ${dm(k)}`,bis=d=>dm(ymd(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)));
  const pb=x?x.b.id:act(),T=sess.filter(z=>z.date===day),yes=ymd(new Date(Date.now()-864e5)),E=[['view',x?'Plan dieser Woche ansehen':`Plan von „${bl().find(b=>b.id===pb).name}“ ansehen`],...(T.length?[['tr',`Training vom ${dm(day)} ansehen`]]:[]),...((day||k)<=yes?[['bf',`Training ${day?'vom '+dm(day)+' ':''}nachtragen`]]:[])];
  /* Ansehen und Nachtragen gibt es immer, darunter die Deload-Optionen der Woche */
- const menu=async(p,O)=>{const r=await ask(day?new Date(...day.split('-').map((v,i)=>i===1?v-1:+v)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):ti,p,[...E,...O]);if(r==='view')planView(pb,w);else if(r==='tr')trainView(day);else if(r==='bf')bfSheet(day||k);else return r;return null};
+ const pd=day&&(x||w>=t)?wdDay(pb,(new Date(...day.split('-').map((v,i)=>i===1?v-1:+v)).getDay()+6)%7):null;
+ const menu=async(p,O)=>{if(pd&&!T.length)p+=` Geplant: ${pd.name}.`;const r=await ask(day?new Date(...day.split('-').map((v,i)=>i===1?v-1:+v)).toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'}):ti,p,[...E,...O]);if(r==='view')planView(pb,w);else if(r==='tr')trainView(day);else if(r==='bf')bfSheet(day||k);else return r;return null};
  const abs=on=>saveCfg({deload:on?[...new Set([...(cfg.deload||[]),k])]:(cfg.deload||[]).filter(z=>z!==k)});
  if(autoDel(k)){const r=await menu(`Geplanter Deload am Ende von „${n}“.`,past?[]:[['later',`Eine Woche später, „${n}“ bekommt eine Trainingswoche mehr`],['off',`Deload streichen${more?', spätere Blöcke rücken bei Bedarf vor':''}`]]);
   return r==='later'?setBlock(x.b.id,{weeks:x.b.weeks+1}):r==='off'?setBlock(x.b.id,{del:false}):false}
@@ -351,10 +360,15 @@ async function weekDel(k,day){const w=monday(k),t=mon0(),x=sched().find(y=>y.sta
  const dl=x.b.dl||[];return r==='ins'?setBlock(x.b.id,{weeks:x.b.weeks+1,dl:[...dl.map(z=>z>=i?z+1:z),i]}):setBlock(x.b.id,{dl:[...dl,i]})}
 /* Plan einer Woche nur ansehen */
 function planView(id,w){const b=bl().find(z=>z.id===id),x=slot(id),inn=x&&x.start<=w&&w<x.end,wk=inn?tIdx(x,w):wkOf(id),D=inBlock(id),dl=isDel(ymd(w)),su=new Date(w.getFullYear(),w.getMonth(),w.getDate()+6);
- const line=(d,i)=>{const o=rawOpt(d,i,true),n=Math.min(wk,o.weeks?.length||0),t=n&&o.weeks[n-1]||'',s=setsOf(t.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets)),r=o.rest||cfg.rest;return`<div class="li"><span>${esc(exs[i].name)}${r?`<br><span class="mut">Pause ${ms(r)}</span>`:''}</span><span>${t?esc(t):s+(s===1?' Satz':' Sätze')+(o.target?'<br>'+esc(o.target):'')}</span></div>`};
+ /* Eingetragene Trainings dieser Woche neben dem Plan */
+ const WS=sess.filter(s=>+monday(s.date)===+w),wd2=s=>new Date(...s.split('-').map((v,i)=>i===1?v-1:+v)).toLocaleDateString('de-DE',{weekday:'long'})+', '+dm(s),got2=it=>`<p class="up" style="margin:2px 0 0">✓ ${esc(short(it))}</p>${it.note?`<p class="mut">${esc(it.note)}</p>`:''}`,
+  extra=it=>`<div style="border-bottom:1px solid var(--line);padding:9px 0"><p>${esc(it.name)}</p>${got2(it)}</div>`;
+ const line=(d,i,S)=>{const H=S.flatMap(s=>(s.items||[]).filter(it=>it.ex===i));const o=rawOpt(d,i,true),n=Math.min(wk,o.weeks?.length||0),t=n&&o.weeks[n-1]||'',s=setsOf(t.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets)),r=o.rest||cfg.rest;return`<div style="border-bottom:1px solid var(--line);padding:9px 0"><div class="li" style="border:0;padding:0"><span>${esc(exs[i].name)}${r?`<br><span class="mut">Pause ${ms(r)}</span>`:''}</span><span>${t?esc(t):s+(s===1?' Satz':' Sätze')+(o.target?'<br>'+esc(o.target):'')}</span></div>${H.map(got2).join('')}</div>`};
  const f=form(`<h2>${esc(b.name)}</h2><p>${inn?(dl?'Deload-Woche':`Woche ${wk} von ${tAll(x)}`)+', ':''}${dm(ymd(w))} bis ${dm(ymd(su),1)}</p>${dl?`<p class="mut">Im Training schlägt die App ${dk()} % der Last und ${ds()} % der Sätze vor.</p>`:''}
  ${inn?`<div class="row"><button type="button" class="g" id="pv-a" ${+w>+x.start?'':'disabled'}>Woche davor</button><button type="button" class="g" id="pv-b" ${addW(w,1)<x.end?'':'disabled'}>Woche danach</button></div>`:''}
- ${D.map(d=>`<div><h3>${esc(d.name)}</h3>${d.ex.filter(i=>exs[i]).map(i=>line(d,i)).join('')||'<p class="mut">Noch keine Übungen</p>'}</div>`).join('')||'<p>Dieser Block hat noch keinen Plan.</p>'}
+ ${WS.length?`<p class="up">${WS.length} ${WS.length===1?'Training':'Trainings'} in dieser Woche geschafft</p>`:''}
+ ${D.map(d=>{const S=WS.filter(s=>s.day===d.id);return`<div><h3>${esc(d.name)}${wdOk(d.wd)!=null&&!S.length?', '+WD[d.wd]:''}</h3>${S.map(s=>`<p class="up">Geschafft am ${wd2(s.date)}${s.bw?`, ${nf(s.bw)} kg Körpergewicht`:''}</p>`).join('')}${d.ex.filter(i=>exs[i]).map(i=>line(d,i,S)).join('')||'<p class="mut">Noch keine Übungen</p>'}${S.flatMap(s=>(s.items||[]).filter(it=>!d.ex.includes(it.ex))).map(extra).join('')}</div>`}).join('')||'<p>Dieser Block hat noch keinen Plan.</p>'}
+ ${WS.filter(s=>!D.some(d=>d.id===s.day)).map(s=>`<div><h3>${esc(s.dayName)}</h3><p class="up">Geschafft am ${wd2(s.date)}, nicht aus diesem Plan</p>${(s.items||[]).map(extra).join('')}</div>`).join('')}
  <div class="row"><button type="button" class="p g" id="pv-c">Zurück zum Kalender</button><button type="button" id="pv-e">Plan bearbeiten</button></div>`,()=>{});
  $('pv-c').onclick=()=>calSheet();$('pv-e').onclick=()=>planBlock(id);if(inn){$('pv-a').onclick=()=>planView(id,addW(w,-1));$('pv-b').onclick=()=>planView(id,addW(w,1))}}
 function trainView(day){const L=sess.filter(z=>z.date===day);form(`<h2>Training vom ${dm(day,1)}</h2>${L.map(s=>`<div><h3>${esc(s.dayName)}</h3>${s.bw?`<p class="mut">Körpergewicht ${nf(s.bw)} kg</p>`:''}${(s.items||[]).map(it=>`<div class="li"><span>${esc(it.name)}${it.note?`<br><span class="mut">${esc(it.note)}</span>`:''}</span><span>${it.sets.map(z=>esc(setTxt(it,z))).join('<br>')}</span></div>`).join('')}</div>`).join('')}
@@ -449,7 +463,7 @@ async function fillBlock(id,L,note=''){const old=inBlock(id).map(d=>({id:d.id,da
  if(!add&&!await settle(old.map(o=>o.id)))return;
  /* Vorhandene Tage weiterverwenden, damit alte Trainings änderbar bleiben */
  const neu=[],p0=add?max(old.map(o=>o.data.pos))??0:0;
- for(let i=0;i<L.length;i++){const o=add?null:old[i],x={id:o?.id||uid(),block:id,name:L[i].name,short:L[i].short||'',pos:p0+i+1,ex:[...L[i].ex],opt:{...L[i].opt}};if(!await put('days/'+x.id,dayData(x)))return;if(!o)neu.push(x.id);allDays=[...allDays.filter(d=>d.id!==x.id),x]}
+ for(let i=0;i<L.length;i++){const o=add?null:old[i],x={id:o?.id||uid(),block:id,name:L[i].name,short:L[i].short||'',pos:p0+i+1,ex:[...L[i].ex],opt:{...L[i].opt},wd:wdOk(L[i].wd)};if(!await put('days/'+x.id,dayData(x)))return;if(!o)neu.push(x.id);allDays=[...allDays.filter(d=>d.id!==x.id),x]}
  if(!add)for(const o of old.slice(L.length)){if(!await put('days/'+o.id,null))return;allDays=allDays.filter(d=>d.id!==o.id)}
  planBlock(id);toast('Plan in „'+name+'“ geladen.'+note,'Rückgängig',async()=>{for(const k of neu){delete drafts[k];await put('days/'+k,null);allDays=allDays.filter(d=>d.id!==k)}for(const o of old){await put('days/'+o.id,o.data);allDays=[...allDays.filter(d=>d.id!==o.id),{...o.data,id:o.id,ex:[...o.data.ex]}]}renew();planBlock(id)});return true}
 
@@ -569,11 +583,13 @@ function train(){const v=$('v-train');head();
  <div class="row" style="padding:20px 0">${order(d).length&&!d.edit?`<button class="t" data-a="all">${openAll?'Alle einklappen':'Alle Sätze zeigen'}</button>`:''}${live(d)||d.edit?'<button class="p g" data-a="finish">'+(isBf(d)?'Nachgetragenes Training speichern':'Training beenden')+'</button>':''}</div>`}
 function editor(){const day=T(),L=day.ex.filter(i=>exs[i]),one=!!day.isDay;
  $('v-train').innerHTML=`${due()}<div class="row" style="margin-bottom:14px"><h2 class="g">${one?'Nur dieses Training':'Plan ändern'}</h2><button class="p" data-a="editok">Fertig</button></div>
- ${one?'<p>Deine Änderungen gelten nur für dieses Training. Der Plan im Block bleibt, wie er ist.</p>':`<label>Name des Tages<input id="dayname" value="${esc(day.name)}"></label>`}
+ ${one?'<p>Deine Änderungen gelten nur für dieses Training. Der Plan im Block bleibt, wie er ist.</p>':`<div class="two"><label>Name des Tages<input id="dayname" value="${esc(day.name)}"></label><label>Wochentag${wdSel('daywd',day.wd)}</label></div>`}
  <div id="list" style="margin-top:14px">${!L.length?'<p style="padding:8px 0">Noch keine Übungen an diesem Tag.</p>':L.map((id,i)=>`<div class="ed" data-ex="${esc(id)}"><button class="grip" aria-label="Ziehen zum Verschieben"><svg viewBox="0 0 24 24" width="22" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button><button class="nm" data-a="exedit">${esc(exs[id].name)}<br><span class="mut" style="font-weight:400">${exs[id].load==='ext'?'Gym':'Calisthenics'}, ${target(eo(day,id))} Sätze${rawOpt(day,id).weeks?.length?' diese Woche':''}${eo(day,id).rest?', Pause '+ms(eo(day,id).rest):''}${exs[id].side?', einarmig':''}${exs[id].ss?', Supersatz':''}</span></button><button data-a="up" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button data-a="down" aria-label="Nach unten" ${i<L.length-1?'':'disabled'}>↓</button></div>`).join('')}</div>
  <p class="mut" style="margin-top:10px">Tippe auf eine Übung, um sie zu ändern oder zu entfernen.</p>
  <div class="row" style="margin-top:14px"><button class="p" data-a="exadd">Übung hinzufügen</button>${one?'<button data-a="resetday">Zurück zum Plan</button>':'<button data-a="newday">Neuer Tag</button><button data-a="planload">Plan laden</button>'}</div>
  <div class="row" style="margin-top:10px" ${one?'hidden':''}><button data-a="dayl" ${days[0]===day?'disabled':''}>Tag nach vorn</button><button data-a="dayr" ${days.at(-1)===day?'disabled':''}>Tag nach hinten</button><button class="t" data-a="daydel">Tag löschen</button></div>`}
+/* Wochentag eines Trainingstags: 0 = Montag bis 6 = Sonntag, null = offen */
+const WD=['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'],wdOk=v=>Number.isInteger(v)&&v>=0&&v<7?v:null,wdSel=(id,v)=>`<select id="${id}"><option value="">Offen</option>${WD.map((n,i)=>`<option value="${i}" ${i===wdOk(v)?'selected':''}>${n}</option>`).join('')}</select>`,wdRead=v=>v===''?null:+v;
 /* opt: Sätze, Ziel und Wochenziele je Übung gelten nur für diesen Tag, Name und Art der Übung überall */
 const setsOf=(n,d=3)=>Math.min(12,Math.max(1,Math.round(+n)||d)),cleanOpt=(o,s)=>({sets:setsOf(o?.sets,s),target:String(o?.target||'').slice(0,90),rest:Math.min(1200,Math.max(0,Math.round(+o?.rest)||0)),weeks:(Array.isArray(o?.weeks)?o.weeks:[]).slice(0,16).map(w=>String(w??'').slice(0,90))});
 let scope='block';
@@ -586,7 +602,7 @@ const wkOf=b=>{const x=slot(b);const d=view==='train'&&!edit?drafts[cur]:null,m=
 const eo=(day,id)=>{const e=exs[id],o=rawOpt(day,id);if(!e)return e;const n=Math.min(wkOf(day?.block||'b1'),o.weeks?.length||0),w=n?o.weeks[n-1]:'';return{...e,sets:setsOf(w.match(/^\s*(\d+)\s*[x×]/)?.[1],setsOf(o.sets)),target:w||o.target||'',wk:w?n:0,rest:o.rest||cfg.rest||0}};
 /* „4x 2 Wdh., 8 kg Hilfe“ als Vorschlag lesen */
 const plan1=e=>{if(!e.wk)return{};const t=e.target,k=t.match(/(\d+(?:[.,]\d+)?)\s*kg/),r=t.match(/^\s*\d+\s*[x×]\s*(\d+)/);return{kg:e.load==='none'?null:k?inp(num(k[1])):e.load==='minus'&&/ohne Hilfe/i.test(t)?'0':null,r:r?.[1]}};
-const dayData=x=>({opt:Object.fromEntries(Object.entries(x.opt||{}).filter(([k])=>x.ex.includes(k))),block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,ex:[...x.ex]});
+const dayData=x=>({opt:Object.fromEntries(Object.entries(x.opt||{}).filter(([k])=>x.ex.includes(k))),wd:wdOk(x.wd),block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,ex:[...x.ex]});
 const saveDay=async x=>{if(!x.isDay)return put('days/'+x.id,dayData(x));const d=draft();d.u=Date.now();if(live(d))touch(d);else keep();return true};
 const exData=e=>({name:e.name,load:e.load,unit:e.unit,side:!!e.side,ss:!!e.ss,pct:e.pct||100,sets:+e.sets||3,target:e.target||'',formula:FORM[e.formula]?e.formula:'',cat:CATS[e.cat]?e.cat:'other'});
 
@@ -673,7 +689,7 @@ $('v-train').addEventListener('input',ev=>{const t=ev.target,id=t.closest('[data
  if(t.id==='bw')d.bw=t.value;else if(t.id==='date')d.date=t.value||null;else if('note'in t.dataset)d.notes[id]=t.value;else if(t.dataset.k)d.sets[id][t.dataset.i][t.dataset.k]=t.value;else return;
  for(const c of $('v-train').querySelectorAll('.ex'))if(!id||c.dataset.ex===id){const f=c.querySelector('.inf');if(f)f.innerHTML=info(c.dataset.ex,d)}
  d.u=Date.now();if(live(d)){d.date=d.date||today();touch(d)}else keep()});
-$('v-train').addEventListener('change',ev=>{if(ev.target.id==='date'&&ev.target.value>today()){const d=draft();d.date=d.edit?today():null;ev.target.value=today();toast('Das Datum liegt in der Zukunft.')}if(ev.target.id==='date'&&!draft().edit){renew();train();return}if(ev.target.id==='dayname'){const day=dayOf(cur);day.name=ev.target.value.trim()||'Training';day.short='';head();saveDay(day)}});
+$('v-train').addEventListener('change',ev=>{if(ev.target.id==='date'&&ev.target.value>today()){const d=draft();d.date=d.edit?today():null;ev.target.value=today();toast('Das Datum liegt in der Zukunft.')}if(ev.target.id==='date'&&!draft().edit){renew();train();return}if(ev.target.id==='daywd'){const day=dayOf(cur);day.wd=wdRead(ev.target.value);saveDay(day);return}if(ev.target.id==='dayname'){const day=dayOf(cur);day.name=ev.target.value.trim()||'Training';day.short='';head();saveDay(day)}});
 $('v-train').addEventListener('pointerdown',ev=>{const g=ev.target.closest('.grip');if(!g)return;ev.preventDefault();const r=g.closest('.ed'),L=$('list'),from=[...L.children].indexOf(r);r.classList.add('drag');g.setPointerCapture(ev.pointerId);
  const mv=e=>{const p=r.previousElementSibling,n=r.nextElementSibling;if(p&&e.clientY<p.getBoundingClientRect().top+p.offsetHeight/2)n?L.insertBefore(p,n):L.append(p);else if(n&&e.clientY>n.getBoundingClientRect().top+n.offsetHeight/2)L.insertBefore(n,r)};
  const up=()=>{g.onpointermove=g.onpointerup=g.onpointercancel=null;const to=[...L.children].indexOf(r);r.classList.remove('drag');if(to!==from)move(r.dataset.ex,to)};
@@ -876,7 +892,7 @@ async function saveFile(name,text,share=true){const f=new File([text],name,{type
  if((share||/iPhone|iPad/.test(navigator.userAgent))&&navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 function planJson(id){const b=bl().find(x=>x.id===id),D=inBlock(id),ids=[...new Set(D.flatMap(d=>d.ex))].filter(i=>exs[i]);
- return{app:'trainingsplan',name:b.name,...(b.weeks?{weeks:slot(id)?tAll(slot(id)):b.weeks,deload:!!b.del}:{}),days:D.map(d=>({name:d.name,short:d.short||'',ex:d.ex.filter(i=>exs[i]).map(i=>{const o=cleanOpt(rawOpt(d,i,true));return{id:i,sets:o.sets,target:o.target,...(o.rest||cfg.rest?{rest:o.rest||cfg.rest}:{}),...(o.weeks.length?{weeks:o.weeks}:{})}})})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))}}
+ return{app:'trainingsplan',name:b.name,...(b.weeks?{weeks:slot(id)?tAll(slot(id)):b.weeks,deload:!!b.del}:{}),days:D.map(d=>({name:d.name,short:d.short||'',...(wdOk(d.wd)!=null?{weekday:d.wd+1}:{}),ex:d.ex.filter(i=>exs[i]).map(i=>{const o=cleanOpt(rawOpt(d,i,true));return{id:i,sets:o.sets,target:o.target,...(o.rest||cfg.rest?{rest:o.rest||cfg.rest}:{}),...(o.weeks.length?{weeks:o.weeks}:{})}})})),ex:Object.fromEntries(ids.map(i=>[i,exData(exs[i])]))}}
 function savePlan(share){const b=bl().find(x=>x.id===act());if(!inBlock(act()).length){toast('Leg zuerst einen Plan an.');return}
  saveFile('trainingsplan-'+(b.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'plan')+'.txt',JSON.stringify(planJson(act()),null,1),share)}
 /* Wann soll ein Plan mit Dauer starten? */
@@ -897,7 +913,7 @@ async function loadText(text,O){
   if(o&&o.load===x.load&&o.unit===x.unit&&!!o.side===!!x.side){map[i]=i;continue}
   const n=exData({name:str(x.name,80)||'Übung',load:x.load,unit:x.unit==='sec'?'sec':'reps',side:x.side,ss:x.ss,pct:Math.min(100,Math.max(1,+x.pct||100)),sets:Math.min(12,Math.max(1,Math.round(+x.sets)||3)),target:str(x.target,60),formula:x.formula,cat:x.cat}),k=o||CAT[i]?uid():i;
   if(!await put('ex/'+k,n))return;exs[k]={...n,id:k};map[i]=k}
- const L=P.days.filter(d=>d&&typeof d==='object').map(d=>{const ex=[],opt={};for(const z of items(d)){const k=map[z.id];if(!k||ex.includes(k))continue;const b=P.ex&&Object.hasOwn(P.ex,z.id)?P.ex[z.id]:exs[k];ex.push(k);opt[k]=cleanOpt({sets:z.sets??b?.sets,target:z.target??b?.target,weeks:z.weeks,rest:z.rest})}return{name:str(d.name,60)||'Tag',short:str(d.short,20),ex,opt}});
+ const L=P.days.filter(d=>d&&typeof d==='object').map(d=>{const ex=[],opt={};for(const z of items(d)){const k=map[z.id];if(!k||ex.includes(k))continue;const b=P.ex&&Object.hasOwn(P.ex,z.id)?P.ex[z.id]:exs[k];ex.push(k);opt[k]=cleanOpt({sets:z.sets??b?.sets,target:z.target??b?.target,weeks:z.weeks,rest:z.rest})}return{name:str(d.name,60)||'Tag',short:str(d.short,20),ex,opt,wd:wdOk(+d.weekday-1)}});
  const pw=Math.round(+P.weeks),w=pw>=1&&pw<=16?pw:0,note=miss?` ${miss} unbekannte ${miss===1?'Übung':'Übungen'} ausgelassen.`:'';
  if(O?.into){const id=O.into,nm=bl().find(b=>b.id===id).name;if(!await fillBlock(id,L,note))return;if(w){const d=await when(id,nm,w,P.deload);if(d?.weeks){const F=await fit(id,nm,d);if(F&&await firstBlock()&&await commit(id,{},F)){renew();show('train')}}}return}
  if(!O&&w){const nm=str(P.name,60)||'Geladener Plan',d=await when('',nm,w,P.deload);if(!d)return;if(d.weeks)O=d}
@@ -926,7 +942,7 @@ Frag mich zuerst kurz nach, falls dir wichtige Angaben fehlen (Leistungsstand, V
  "weeks": ${w||6},
  "deload": false,
  "days": [
-  {"name": "Name des Tages", "ex": [
+  {"name": "Name des Tages", "weekday": 1, "ex": [
    {"id": "oap-singles", "sets": 4, "target": "1–2 Wdh. je Arm", "weeks": ["4x 2 Wdh., 8 kg Hilfe", "5x 2 Wdh., 7 kg Hilfe"]},
    {"id": "dips", "sets": 3, "target": "6–8 Wdh., 2 in Reserve", "rest": 150}
   ]}
@@ -940,6 +956,7 @@ Regeln:
 - load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht.
 - unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other.
 - sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen.
+- weekday ist optional: 1 = Montag bis 7 = Sonntag. Lass zwischen schweren Tagen für dieselben Muskeln mindestens einen Tag frei.
 - rest: geplante Pause nach jedem Satz in Sekunden, z. B. 180.
 - weeks beim Plan: 1 bis 16. deload: true nur, wenn danach eine zusätzliche Deload-Woche folgen soll.
 - weeks bei einer Übung ist optional: genau ein Text pro Woche, höchstens 90 Zeichen, immer in der Form "Sätze x Wiederholungen, Gewicht", z. B. "5x 3 Wdh., 20 kg", "3x 8 s, 4 kg Hilfe" oder "3x 1 Wdh. ohne Hilfe". Keine Spannen beim Gewicht, die App liest daraus Sätze, Wiederholungen und kg.
@@ -1010,7 +1027,7 @@ $('nav').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};
 $('days').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.day;ls.set('cur',cur);show('train')}};
 /* neue Daten: nie neu zeichnen, während getippt wird */
 function fresh(){if(!got.days||!got.ex||!got.sessions)return;
- setDays();if(!days.some(x=>x.id===cur)&&!(dayOf(cur)&&(drafts[cur]?.edit||isBf(drafts[cur])))){const last=sess.at(-1)?.day,i=days.findIndex(x=>x.id===last);const c=ls.get('cur');cur=(days.find(x=>live(drafts[x.id]))||(sess.length?days[(i+1)%days.length]:days.find(x=>x.id===c)||days[0]))?.id||null}
+ setDays();if(!days.some(x=>x.id===cur)&&!(dayOf(cur)&&(drafts[cur]?.edit||isBf(drafts[cur])))){const last=sess.at(-1)?.day,i=days.findIndex(x=>x.id===last);const c=ls.get('cur');cur=(days.find(x=>live(drafts[x.id]))||days.find(x=>wdOk(x.wd)===(new Date().getDay()+6)%7)||(sess.length?days[(i+1)%days.length]:days.find(x=>x.id===c)||days[0]))?.id||null}
  if(gm)return;
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
  if(view==='set')return lib();if(view==='hist')histKeep();else show(view,true)}
