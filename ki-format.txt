@@ -17,16 +17,16 @@ Frag mich zuerst kurz nach, falls dir wichtige Angaben fehlen (Leistungsstand, V
    {"id": "dips", "sets": 3, "target": "6–8 Wdh., 2 in Reserve", "rest": 150}
   ]}
  ],
- "ex": {"neue-uebung": {"name": "Neue Übung", "load": "plus", "unit": "reps", "side": false, "cat": "pull"}}
+ "ex": {"neue-uebung": {"name": "Neue Übung", "load": "plus", "unit": "reps", "side": false, "cat": "pull", "m": "l b/u f"}}
 }
 
 Regeln:
 - Nutze wenn möglich die Übungs-IDs aus der Liste unten, genau so geschrieben. Jede Übung höchstens einmal pro Tag.
 - Fehlt eine Übung, lege sie in "ex" mit eigener ID an (nur Kleinbuchstaben, Zahlen, Bindestrich). Sonst lass "ex" leer: {}.
 - load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht; "cardio" = Laufen, Rad, Schwimmen usw. mit Strecke und Zeit.
-- unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other.
+- unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other. m = beanspruchte Muskeln als Kürzel, Hauptmuskeln/Nebenmuskeln: c Brust, s Schultern, r Hintere Schulter, l Lat, u Oberer Rücken, w Unterer Rücken, b Bizeps, t Trizeps, f Unterarme, a Bauch, g Gesäß, q Quadrizeps, h Beinbeuger, d Adduktoren, k Waden.
 - sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen.
-- weekday ist optional: 1 = Montag bis 7 = Sonntag. Lass zwischen schweren Tagen für dieselben Muskeln mindestens einen Tag frei.
+- weekday ist optional: 1 = Montag bis 7 = Sonntag, mehrere als Liste, z. B. [1, 4]. Lass zwischen schweren Tagen für dieselben Muskeln mindestens einen Tag frei.
 - rest: geplante Pause nach jedem Satz in Sekunden, z. B. 180.
 - weeks beim Plan: 1 bis 16. deload: true nur, wenn danach eine zusätzliche Deload-Woche folgen soll.
 - weeks bei einer Übung ist optional: genau ein Text pro Woche, höchstens 90 Zeichen, immer in der Form "Sätze x Wiederholungen, Gewicht", z. B. "5x 3 Wdh., 20 kg", "3x 8 s, 4 kg Hilfe" oder "3x 1 Wdh. ohne Hilfe". Bei Cardio z. B. "1x 5 km, 30 min" oder "6x 0,4 km, 2 min". Keine Spannen beim Gewicht, die App liest daraus Sätze, Wiederholungen und kg.
