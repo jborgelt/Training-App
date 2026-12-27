@@ -117,7 +117,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 04:13';
+window.APPV='27.12.2026 04:18';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -278,7 +278,10 @@ const sched=()=>{if(sc.k===blocks)return sc.v;let c=null;const v=[...blocks].fil
  sc={k:blocks,v,d:new Set(v.filter(x=>x.b.del).map(x=>ymd(addW(x.end,-1))))};return v};
 const autoDel=k=>{sched();return sc.d.has(k)},slot=id=>sched().find(x=>x.b.id===id);
 const bData=b=>({name:b.name,pos:b.pos,weeks:b.weeks||0,del:!!b.del,start:b.start||''});
-const setBlock=async(id,p)=>{const n={...(bl().find(b=>b.id===id)||{}),...p};if(!await put('blocks/'+id,bData(n)))return false;blocks=[...blocks.filter(b=>b.id!==id),{id,...bData(n)}].sort((x,y)=>x.pos-y.pos);return true};
+/* Blocknamen bleiben eindeutig: „Block 1“, „Block 1 (2)“ … */
+const uniq=(name,id,L=blocks)=>{const T=L.filter(b=>b.id!==id).map(b=>b.name);let n=name,i=2;while(T.includes(n))n=name+' ('+i+++')';return n};
+const nextName=()=>{const T=bl().map(b=>b.name);let i=1;while(T.includes('Block '+i))i++;return'Block '+i};
+const setBlock=async(id,p)=>{if(p.name)p={...p,name:uniq(p.name,id)};const n={...(bl().find(b=>b.id===id)||{}),...p};if(!await put('blocks/'+id,bData(n)))return false;blocks=[...blocks.filter(b=>b.id!==id),{id,...bData(n)}].sort((x,y)=>x.pos-y.pos);return true};
 /* Block aus der Kette nehmen, ohne dass sich Folgeblöcke oder vergangene Deloads verschieben */
 async function unchain(id){const S=sched(),i=S.findIndex(x=>x.b.id===id);if(i<0)return true;const x=S[i],n=S[i+1],t=mon0();
  if(x.b.del&&addW(x.end,-1)<=t&&!await saveCfg({deload:[...(cfg.deload||[]),ymd(addW(x.end,-1))]}))return false;
@@ -351,11 +354,11 @@ let pend=null;
 async function placeBlock(id,copyEdit){if(!await pin())return false;const x=slot(id);
  if(x&&x.start>mon0()){vw=id;setDays();cur=days[0]?.id||null;edit=copyEdit}else{if(!await useBlock(id))return false;edit=copyEdit}renew();return true}
 async function firstBlock(){return blocks.length?true:setBlock('b1',{name:'Block 1',pos:1})}
-function newBlock(){const B=bl(),a=act();form(`<h2>Nächster Block</h2><label>Name<input id="nb-name" value="Block ${B.length+1}"></label>${durHtml(null)}
+function newBlock(){const B=bl(),a=act(),dn=nextName();form(`<h2>Nächster Block</h2><label>Name<input id="nb-name" value="${dn}"></label>${durHtml(null)}
  <label>Plan<select id="nb-plan"><option value="">Neu anlegen</option><option value="copy">Jetzigen Plan kopieren und anpassen</option><option value="file">Aus Datei laden</option></select></label>
  <p class="mut">Alte Blöcke bleiben gespeichert. Übungen, die du wieder verwendest, behalten ihren Verlauf.</p>
- <div class="row"><button class="p g" id="nb-ok">Block anlegen</button><button type="button" id="nb-back">Zurück</button></div>`,async()=>{const how=$('nb-plan').value,name=$('nb-name').value.trim()||'Block '+(B.length+1),d=durRead();
-  if(how==='file'){pend={...d,name:name==='Block '+(B.length+1)?'':name};$('dlg').close();$('planf').click();return}
+ <div class="row"><button class="p g" id="nb-ok">Block anlegen</button><button type="button" id="nb-back">Zurück</button></div>`,async()=>{const how=$('nb-plan').value,name=$('nb-name').value.trim()||dn,d=durRead();
+  if(how==='file'){pend={...d,name:name===dn?'':name};$('dlg').close();$('planf').click();return}
   const id=uid(),src=how==='copy'?inBlock(a):[];$('nb-ok').disabled=true;
   if(!await firstBlock()||!await setBlock(id,{name,pos:max(B.map(b=>b.pos))+1,...d}))return;
   for(const s of src){const x={...s,id:uid(),block:id,ex:[...s.ex]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
@@ -617,11 +620,11 @@ async function loadPlan(file){if(running()){toast('Beende zuerst das laufende Tr
   if(o&&o.load===x.load&&o.unit===x.unit&&!!o.side===!!x.side){map[i]=i;continue}
   const n=exData({name:str(x.name,80)||'Übung',load:x.load,unit:x.unit==='sec'?'sec':'reps',side:x.side,ss:x.ss,pct:Math.min(100,Math.max(1,+x.pct||100)),sets:Math.min(12,Math.max(1,Math.round(+x.sets)||3)),target:str(x.target,60),formula:x.formula,cat:x.cat}),k=o||CAT[i]?uid():i;
   if(!await put('ex/'+k,n))return;exs[k]={...n,id:k};map[i]=k}
- const name=O?.name||str(P.name,60)||'Geladener Plan',f1=!days.length&&!O,B=bl(),id=f1?shown():uid();
+ const name=O?.name||str(P.name,60)||'Geladener Plan',f1=!days.length&&(!O||bl().length===1),B=bl(),id=f1?shown():uid();
  if(!f1&&!await firstBlock())return;
- if(!await setBlock(id,f1?{name:blocks.length>1?B.find(b=>b.id===id).name:name}:{name,pos:max(B.map(b=>b.pos))+1,...(O?{weeks:O.weeks,del:O.del,start:O.start}:{})}))return;
+ if(!await setBlock(id,f1?{name:blocks.length>1?B.find(b=>b.id===id).name:name,...(O?{weeks:O.weeks,del:O.del,start:O.start}:{})}:{name,pos:max(B.map(b=>b.pos))+1,...(O?{weeks:O.weeks,del:O.del,start:O.start}:{})}))return;
  let pos=0;for(const d of P.days){const x={id:uid(),block:id,name:str(d?.name,60)||'Tag',short:str(d?.short,20),pos:++pos,ex:[...new Set((Array.isArray(d?.ex)?d.ex:[]).map(i=>map[i]).filter(Boolean))]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x)}
- if(f1?(setDays(),cur=days[0]?.id||null,edit=!!vw,true):await placeBlock(id,false)){if(vw)edit=true;show('train');toast('Plan „'+name+'“ geladen.')}}
+ if(f1?(await pin(),setDays(),cur=days[0]?.id||null,edit=!!vw,renew(),true):await placeBlock(id,false)){if(vw)edit=true;show('train');toast('Plan „'+bl().find(b=>b.id===id).name+'“ geladen.')}}
 $('planf').onchange=e=>{const f=e.target.files[0];if(f)loadPlan(f);e.target.value=''};
 
 function lib(){$('libbox')?.draw?.()}
@@ -683,7 +686,7 @@ async function start(hot){drafts=hot?.drafts||ls.get('drafts')||{};
    for(const k in drafts){const d=drafts[k],old=(d.date&&d.date!==today()&&Date.now()-(d.t||0)>288e5)||(!live(d)&&!(d.u&&Date.now()-d.u<288e5));if(!dayOf(k)||old){if(live(d)&&d.dirty)flush(d).then(ok=>{if(ok){delete drafts[k];keep()}});else if(!hot)delete drafts[k]}else if(d.dirty)flush(d)}keep()}
   fresh()},()=>{clearTimeout(slow);msg('Deine Daten konnten nicht geladen werden. Öffne die Seite noch einmal.')});
  sub('days',a=>{allDays=a.map(x=>({...x,ex:[...(x.ex||[])]}));setDays()});
- sub('blocks',a=>{blocks=a.sort((x,y)=>x.pos-y.pos);setDays()});
+ sub('blocks',a=>{const L=[];for(const b of a.sort((x,y)=>x.pos-y.pos))L.push({...b,name:uniq(b.name,b.id,L)});blocks=L;setDays()});
  sub('ex',mergeEx);
  sub('sessions',a=>sess=a.sort((x,y)=>x.date<y.date?-1:x.date>y.date?1:(x.t||0)-(y.t||0)));
  db.doc('config/main').onSnapshot(s=>{if(s.exists&&FORM[s.data().formula]){cfg={...s.data()};if(got.all)renew();fresh()}},()=>{})}
