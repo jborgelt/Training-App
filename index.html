@@ -107,6 +107,15 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
  set(t){const j=JSON.parse(t);if(j.app!=='trainingstracker'||!j.data||typeof j.data!=='object')throw 0;write(j.data);localStorage.removeItem('drafts')}};
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* Neue Version? Beim Öffnen und Zurückkehren prüfen, dann einmal neu laden. */
+window.APPV='27.12.2026 03:22';
+window.checkUpdate=async force=>{let v;try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return'offline';v=(await r.text()).trim()}catch{return'offline'}
+ if(v===window.APPV)return'ok';
+ let tried;try{tried=sessionStorage.getItem('upd')}catch{}
+ if(!force&&(tried===v||document.querySelector('dialog[open]')||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)))return'new';
+ try{sessionStorage.setItem('upd',v);await fetch('./',{cache:'reload'});await(await navigator.serviceWorker?.getRegistration())?.update()}catch{}
+ location.reload();return'new'};
+if(location.protocol.startsWith('http')){checkUpdate();document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()})}
 }
 </script>
 <script>
@@ -408,7 +417,8 @@ function setv(){$('v-set').innerHTML=`<h2 style="margin-top:14px">1RM-Formel</h2
  <h3 style="margin-top:26px">Daten</h3><button id="csv" style="margin-top:10px">Alle Trainings als CSV kopieren</button>
  <h3 style="margin-top:26px">Sicherung</h3><p style="margin-top:8px">Deine Trainings liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, z. B. vor einem Handywechsel.</p>
  <div class="row" style="margin-top:12px"><button class="p" id="bak">Sicherung speichern</button><button id="res">Sicherung laden</button><input type="file" id="resf" accept=".json,application/json" hidden></div>
- <div id="resq" hidden style="margin-top:12px"><p>Die Sicherung ersetzt alles, was jetzt in der App ist.</p><div class="row" style="margin-top:8px"><button class="p" id="resy">Ersetzen</button><button id="resn">Abbrechen</button></div></div>`;calc()}
+ <div id="resq" hidden style="margin-top:12px"><p>Die Sicherung ersetzt alles, was jetzt in der App ist.</p><div class="row" style="margin-top:8px"><button class="p" id="resy">Ersetzen</button><button id="resn">Abbrechen</button></div></div>
+ <h3 style="margin-top:26px">Version</h3><p style="margin-top:8px">Du hast Version ${window.APPV}.</p><button id="upd" style="margin-top:10px">Nach Update suchen</button>`;calc()}
 function calc(){const bw=num($('c-bw').value),kg=num($('c-kg').value.replace('−','-'))||0,r=num($('c-r').value);$('c-out').innerHTML=Object.values(FORM).map(([n,f])=>{const s=bw+kg,t=bw&&r>=1&&s>0?(r===1?s:f(s,r)):null;return`<div class="li"><span>${n}</span><span><b>${t==null?'–':rmTxt({load:'plus'},t-bw)}</b></span></div>`}).join('')}
 $('v-set').addEventListener('input',e=>{if(e.target.id.startsWith('c-'))calc()});
 $('v-set').addEventListener('change',e=>{if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({});rmv()}});
@@ -421,6 +431,7 @@ $('v-set').addEventListener('click',async e=>{const i=e.target.id;
  if(i==='bak'){const f=new File([window.backup.get()],'training-'+today()+'.json',{type:'application/json'});
   if(navigator.canShare?.({files:[f]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ if(i==='upd'){const r=await window.checkUpdate(true);if(r!=='new')toast(r==='ok'?'Du hast die neueste Version.':'Keine Verbindung.')}
  if(i==='res')$('resf').click();if(i==='resn')$('resq').hidden=true;
  if(i==='resy'){try{window.backup.set(await $('resf').files[0].text());drafts={};location.reload()}catch{toast('Das ist keine Sicherung aus dieser App.')}}});
 $('v-set').addEventListener('change',e=>{if(e.target.id==='resf')$('resq').hidden=!e.target.files.length});
