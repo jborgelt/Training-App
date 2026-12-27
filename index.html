@@ -110,7 +110,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 03:39';
+window.APPV='27.12.2026 03:47';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -298,7 +298,7 @@ const dayData=x=>({block:x.block||'b1',name:x.name,short:x.short||'',pos:x.pos,e
 const saveDay=x=>put('days/'+x.id,dayData(x));
 const exData=e=>({name:e.name,load:e.load,unit:e.unit,side:!!e.side,ss:!!e.ss,pct:e.pct||100,sets:+e.sets||3,target:e.target||'',formula:FORM[e.formula]?e.formula:''});
 
-function sheet(id){const e=id?exs[id]:{name:'',load:'ext',unit:'reps',sets:3,pct:100},day=dayOf(cur),rest=id?[]:Object.keys(exs).filter(i=>!day.ex.includes(i)).sort((a,b)=>exs[a].name.localeCompare(exs[b].name));
+function sheet(id,all){const e=id?exs[id]:{name:'',load:'ext',unit:'reps',sets:3,pct:100},day=dayOf(cur),rest=id||all?[]:Object.keys(exs).filter(i=>!day.ex.includes(i)).sort((a,b)=>exs[a].name.localeCompare(exs[b].name));
  const op=(o,s)=>Object.entries(o).map(([k,l])=>`<option value="${k}" ${k===s?'selected':''}>${l}</option>`).join('');
  $('dlg').innerHTML=`<form id="exf"><h2>${id?'Übung ändern':'Neue Übung'}</h2>
  ${rest.length?`<label>Aus deinen Übungen<select id="f-old"><option value="">Neue anlegen</option>${rest.map(i=>`<option value="${esc(i)}">${esc(exs[i].name)}</option>`).join('')}</select></label>`:''}
@@ -312,17 +312,20 @@ function sheet(id){const e=id?exs[id]:{name:'',load:'ext',unit:'reps',sets:3,pct
  <label class="c"><input type="checkbox" id="f-side" ${e.side?'checked':''}>Links und rechts getrennt zählen</label>
  <label class="c"><input type="checkbox" id="f-ss" ${e.ss?'checked':''}>Supersatz mit der Übung darüber</label></div>
  <p id="f-err" role="alert" style="color:var(--acc)" hidden>Gib der Übung einen Namen.</p>
- <div class="row"><button class="p g">Speichern</button><button type="button" id="f-x">Abbrechen</button></div>${id?'<button type="button" class="t" id="f-del">Aus diesem Tag entfernen</button>':''}</form>`;
+ <div class="row"><button class="p g">Speichern</button><button type="button" id="f-x">Abbrechen</button></div>${id?`<button type="button" class="t" id="f-del">${all?'Übung löschen':'Aus diesem Tag entfernen'}</button>`:''}</form>`;
  let kind=e.load==='ext'?'normal':'cali';const D=$('dlg'),load=()=>kind==='normal'?'ext':$('f-load').value,sync=()=>{const l=load();
   for(const b of $('f-kind').children)b.setAttribute('aria-pressed',b.dataset.kind===kind);$('f-loadl').hidden=kind==='normal';$('f-pctl').hidden=!['plus','minus'].includes(l);$('f-forml').hidden=l==='none'||$('f-unit').value==='sec';
   $('f-hint').textContent=(kind==='normal'?'Hantel, Kabel oder Maschine: Das 1RM rechnet nur mit dem Gewicht.':'Das 1RM rechnet mit Körpergewicht plus Zusatz oder minus Hilfe.')+(id&&l!==e.load&&log(id).length?' Achtung: Bisherige Einträge zählen nach dieser Änderung nicht mehr in der 1RM-Kurve.':'');if($('f-old'))$('f-new').hidden=!!$('f-old').value,$('f-new').style.display=$('f-old').value?'none':'grid'};sync();
  $('exf').onchange=sync;$('f-kind').onclick=ev=>{const b=ev.target.closest('button');if(b){kind=b.dataset.kind;sync()}};$('f-x').onclick=()=>D.close();
- if(id)$('f-del').onclick=async()=>{const old=[...day.ex];day.ex=day.ex.filter(i=>i!==id);const d=drafts[cur];if(d&&!d.sets[id]?.some(x=>x.done))delete d.sets[id];D.close();train();await saveDay(day);toast('Übung entfernt. Der Verlauf bleibt erhalten.','Rückgängig',()=>{day.ex=old;train();saveDay(day)})};
+ if(id&&all)$('f-del').onclick=async()=>{if(Object.values(drafts).some(d=>d.sets[id]?.some(x=>x.done))){D.close();toast('Beende zuerst das laufende Training.');return}
+  const old=exData(exs[id]);if(!await put('ex/'+id,null))return;delete exs[id];for(const d of Object.values(drafts))delete d.sets[id];keep();D.close();lib();toast('Übung gelöscht. Deine Trainings bleiben erhalten.','Rückgängig',async()=>{if(await put('ex/'+id,old)){exs[id]=old;lib()}})};
+ else if(id)$('f-del').onclick=async()=>{const old=[...day.ex];day.ex=day.ex.filter(i=>i!==id);const d=drafts[cur];if(d&&!d.sets[id]?.some(x=>x.done))delete d.sets[id];D.close();train();await saveDay(day);toast('Übung entfernt. Der Verlauf bleibt erhalten.','Rückgängig',()=>{day.ex=old;train();saveDay(day)})};
  $('exf').onsubmit=async ev=>{ev.preventDefault();const pick=$('f-old')?.value;let k=id||pick;
   if(!pick){const name=$('f-name').value.trim();if(!name){$('f-err').hidden=false;$('f-name').focus();return}
    k=id||uid();const n=exData({name,formula:$('f-form').value,load:load(),unit:$('f-unit').value,side:$('f-side').checked,ss:$('f-ss').checked,pct:Math.min(100,Math.max(1,num($('f-pct').value)||100)),sets:Math.min(12,Math.max(1,Math.round(num($('f-sets').value)||3))),target:$('f-target').value.trim()});
    if(!await put('ex/'+k,n))return;exs[k]=n;
    const S=drafts[cur]?.sets[k];if(S&&!drafts[cur].edit){while(S.length<n.sets)S.push(ghost(S.at(-1)));while(S.length>n.sets&&!S.at(-1).done)S.pop();keep()}}
+  if(all){renew();D.close();lib();toast('Übung gespeichert.');return}
   if(!day.ex.includes(k)){day.ex.push(k);if(!await saveDay(day))return}
   D.close();train()};
  D.showModal()}
@@ -423,7 +426,9 @@ $('v-hist').addEventListener('click',async e=>{const b=e.target.closest('[data-h
   keep();cur=s.day;edit=false;show('train')}});
 
 /* ---- Formel ---- */
-function setv(){$('v-set').innerHTML=`<h2 style="margin-top:14px">1RM-Formel</h2><label style="margin-top:14px">Standardformel<select id="formula">${Object.entries(FORM).map(([k,f])=>`<option value="${k}" ${k===cfg.formula?'selected':''}>${f[0]}</option>`).join('')}</select></label>
+function lib(){const g=$('liblist');if(!g)return;const ids=Object.keys(exs).sort((a,b)=>exs[a].name.localeCompare(exs[b].name)),used=new Set(allDays.flatMap(d=>d.ex));$('libn').textContent=`Übungen (${ids.length})`;
+ g.innerHTML=ids.map(i=>`<button class="pick" data-lib="${esc(i)}"><span>${esc(exs[i].name)}<br><span class="mut" style="font-weight:400">${exs[i].load==='ext'?'Normal':'Calisthenics'}${used.has(i)?'':', in keinem Plan'}</span></span><b style="color:var(--acc)">Ändern</b></button>`).join('')||'<p class="mut">Noch keine Übungen</p>'}
+function setv(){$('v-set').innerHTML=`<h2>Übungen</h2><p style="margin:8px 0 12px">Hier legst du Übungen an und änderst sie, ohne sie in einen Tag einzutragen. In deinen Plan holst du sie im Training unter „Plan ändern“ mit „Übung hinzufügen“.</p><button class="p" id="libnew">Neue Übung</button><details id="libd" style="margin:8px 0 26px"><summary id="libn"></summary><div id="liblist"></div></details><h2 style="margin-top:14px">1RM-Formel</h2><label style="margin-top:14px">Standardformel<select id="formula">${Object.entries(FORM).map(([k,f])=>`<option value="${k}" ${k===cfg.formula?'selected':''}>${f[0]}</option>`).join('')}</select></label>
  <p class="mut" style="margin-top:6px">Gilt für alle Übungen ohne eigene Formel. Die eigene stellst du im Training unter „Plan ändern“ bei der Übung ein.</p>
  <p style="margin-top:14px">Bei Calisthenics bewegst du deinen Körper mit. Deshalb rechnet der Tracker mit der Gesamtlast und zieht das Körpergewicht danach wieder ab:</p>
  <p style="margin:10px 0;font-weight:600">Zusatz-1RM = Formel(Körpergewicht + Zusatz, Wdh.) − Körpergewicht</p>
@@ -434,8 +439,9 @@ function setv(){$('v-set').innerHTML=`<h2 style="margin-top:14px">1RM-Formel</h2
  <h3 style="margin-top:26px">Sicherung</h3><p style="margin-top:8px">Deine Trainings liegen nur auf diesem Gerät. Speichere ab und zu eine Sicherung, z. B. vor einem Handywechsel.</p>
  <div class="row" style="margin-top:12px"><button class="p" id="bak">Sicherung speichern</button><button id="res">Sicherung laden</button><input type="file" id="resf" accept=".json,application/json" hidden></div>
  <div id="resq" hidden style="margin-top:12px"><p>Die Sicherung ersetzt alles, was jetzt in der App ist.</p><div class="row" style="margin-top:8px"><button class="p" id="resy">Ersetzen</button><button id="resn">Abbrechen</button></div></div>
- <h3 style="margin-top:26px">Version</h3><p style="margin-top:8px">Du hast Version ${window.APPV}.</p><button id="upd" style="margin-top:10px">Nach Update suchen</button>`;calc()}
+ <h3 style="margin-top:26px">Version</h3><p style="margin-top:8px">Du hast Version ${window.APPV}.</p><button id="upd" style="margin-top:10px">Nach Update suchen</button>`;calc();lib()}
 function calc(){const bw=num($('c-bw').value),kg=num($('c-kg').value.replace('−','-'))||0,r=num($('c-r').value);$('c-out').innerHTML=Object.values(FORM).map(([n,f])=>{const s=bw+kg,t=bw&&r>=1&&s>0?(r===1?s:f(s,r)):null;return`<div class="li"><span>${n}</span><span><b>${t==null?'–':rmTxt({load:'plus'},t-bw)}</b></span></div>`}).join('')}
+$('v-set').addEventListener('click',e=>{const b=e.target.closest('[data-lib]');if(b)sheet(b.dataset.lib,true);else if(e.target.id==='libnew')sheet(null,true)});
 $('v-set').addEventListener('input',e=>{if(e.target.id.startsWith('c-'))calc()});
 $('v-set').addEventListener('change',e=>{if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({})}});
 $('v-set').addEventListener('click',async e=>{if(e.target.id!=='csv')return;const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',R=[['Datum','Block','Deload','Tag','Körpergewicht','Übung','Belastung','Satz','kg','Links','Rechts/beide','Einheit','Notiz']];
@@ -462,7 +468,7 @@ $('days').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.day
 function fresh(){if(!got.days||!got.ex||!got.sessions)return;
  setDays();if(!days.some(x=>x.id===cur)&&!(dayOf(cur)&&drafts[cur]?.edit)){const last=sess.at(-1)?.day,i=days.findIndex(x=>x.id===last);const c=ls.get('cur');cur=(days.find(x=>live(drafts[x.id]))||(sess.length?days[(i+1)%days.length]:days.find(x=>x.id===c)||days[0]))?.id||null}
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
- if(view==='set')return;if(view==='hist')histKeep();else show(view,true)}
+ if(view==='set')return lib();if(view==='hist')histKeep();else show(view,true)}
 function histKeep(){const o=[...document.querySelectorAll('#v-hist details[open]')].map(d=>d.dataset.s);hist();for(const d of document.querySelectorAll('#v-hist details'))d.open=o.includes(d.dataset.s)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const d of Object.values(drafts))if(d.dirty)flush(d)});
 
