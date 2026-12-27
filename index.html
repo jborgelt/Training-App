@@ -136,7 +136,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 06:20';
+window.APPV='27.12.2026 06:30';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -312,7 +312,11 @@ const lastBw=()=>{for(let i=sess.length;i--;)if(sess[i].bw)return sess[i].bw;ret
 /* „frei“ ist ein Training außerhalb des Plans, seine Übungen stehen nur im Entwurf */
 const dayOf=id=>id==='frei'?{id,name:drafts.frei?.name||'Freies Training',short:'Frei',block:act(),ex:[],opt:{}}:allDays.find(d=>d.id===id),bl=()=>blocks.length?blocks:[{id:'b1',name:'Block 1',pos:1}],act=()=>bl().some(b=>b.id===cfg.block)?cfg.block:bl()[0].id;
 const inBlock=b=>allDays.filter(d=>(d.block||'b1')===b).sort((x,y)=>x.pos-y.pos),setDays=()=>{days=inBlock(shown())};
-const blockOf=s=>s.block||dayOf(s.day)?.block||'b1';
+/* Zu welchem Block gehört ein Training? Nachgetragenes außerhalb der Blockzeit und freies Training ohne passenden Block: keiner ('') */
+const cover=(b,date)=>{const x=slot(b),w=monday(date);return!x||x.start<=w&&w<x.end},at=date=>sched().find(x=>cover(x.b.id,date))?.b.id;
+const blockAt=(day,b,date,late)=>day==='frei'?at(date)??(late||slot(act())?'':act()):late&&!cover(b,date)?'':b;
+const blockOf=s=>{const b=s.block??dayOf(s.day)?.block??'b1';return!s.bk&&b&&s.t-new Date(s.date)>1296e5?blockAt(s.day,b,s.date,true):b};
+const blkName=s=>{const b=blockOf(s);return b?(b===s.block?s.blockName:'')||bl().find(z=>z.id===b)?.name||'':'Ohne Block'};
 const blockWeek=b=>{const f=sess.find(s=>blockOf(s)===b);if(!f)return null;const a=monday(f.date);let n=0;for(let i=0,d=a;d<=mon0();d=addW(a,++i))if(!isDel(ymd(d)))n++;return Math.max(1,n)};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 /* Saisonplan: Blöcke mit Dauer folgen nach pos aufeinander. start ist die früheste Startwoche, danach rückt alles automatisch nach. */
@@ -524,7 +528,7 @@ function msg(t){$('msg').hidden=!t;$('msg').firstElementChild.textContent=t||''}
 const TO=$('toast');let toastT;function toast(t,act,fn){const e=TO;([...document.querySelectorAll('dialog[open]')].at(-1)||document.body).append(e);e.textContent=t;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,act?7000:3500)}
 async function put(path,data){if(!db){toast('Nicht verbunden, Änderung nicht gespeichert.');return false}
  try{await(data?db.doc(path).set(data):db.doc(path).delete());return true}catch(e){toast('Speichern hat nicht geklappt. Bitte noch einmal versuchen.');return false}}
-const rec=d=>{const day=dayOf(d.day),bk=day?.block||'b1';return{block:bk,blockName:bl().find(b=>b.id===bk)?.name||'',date:d.date,t:d.t,day:d.day,dayName:day?day.name:d.dayName||'Training',bw:num(d.bw),
+const rec=d=>{const day=dayOf(d.day),dt=d.date||today(),bk=d.b0&&d.b0[1]===dt?d.b0[0]:blockAt(d.day,day?.block||'b1',dt,!!d.edit||isBf(d));return{bk:1,block:bk,blockName:bl().find(b=>b.id===bk)?.name||'',date:d.date,t:d.t,day:d.day,dayName:day?day.name:d.dayName||'Training',bw:num(d.bw),
  items:order(d).filter(id=>d.sets[id]?.some(x=>x.done)).map(id=>{const e=exs[id]||d.old?.[id]||{name:'Übung',load:'none',unit:'reps'};
  return{ex:id,name:e.name,load:e.load,unit:e.unit,side:!!e.side,pct:e.pct||100,note:d.notes[id]||'',sets:d.sets[id].filter(x=>x.done).map(x=>({kg:num(x.kg),r:num(x.r),l:num(x.l),...(x.p?{p:x.p}:{})}))}})}};
 const order=d=>{const p=(d.list||dayOf(d.day)?.ex||[]).filter(i=>exs[i]);return[...p,...Object.keys(d.sets).filter(i=>!p.includes(i)&&d.sets[i].some(x=>x.done))]};
@@ -601,7 +605,7 @@ function train(){const v=$('v-train');head();
  if(edit)return editor();
  const d=draft();
  v.innerHTML=`${d.edit?'':due()}${d.edit?`<p style="margin-bottom:12px"><b>Du änderst das Training vom ${dm(d.date,1)}</b></p>`:''}${d.edit?'':`<div class="row"><button class="p g" data-a="guide" style="min-height:54px;font-size:18px" ${order(d).some(i=>d.sets[i]?.some(x=>!x.done))?'':'hidden'}>${isBf(d)?'Training nachtragen':live(d)?'Fortsetzen':'Training starten'}</button><button class="${order(d).length?'':'p g'}" data-a="edit" style="min-height:54px">${cur==='frei'?order(d).length?'Übungen ändern':'Übungen wählen':'Plan ändern'}</button></div>`}
- ${isBf(d)?`<div class="bn" style="margin:14px 0 0"><p><b>Du trägst das Training vom ${dm(d.date,1)} nach</b></p><p>Trag deine Werte ein und hak die Sätze ab. Pausenuhr und Trainingsmodus sind dabei aus.</p><div class="row" style="margin-top:10px"><button data-a="now">Zurück auf heute</button></div></div>`:''}
+ ${isBf(d)?`<div class="bn" style="margin:14px 0 0"><p><b>Du trägst das Training vom ${dm(d.date,1)} nach</b></p><p>Trag deine Werte ein und hak die Sätze ab. Pausenuhr und Trainingsmodus sind dabei aus.${blockAt(d.day,dayOf(d.day)?.block||'b1',d.date,true)?'':' Der Tag liegt außerhalb deiner Blöcke, deshalb wird das Training keinem Block zugeordnet.'}</p><div class="row" style="margin-top:10px"><button data-a="now">Zurück auf heute</button></div></div>`:''}
  ${d.list&&!d.edit&&cur!=='frei'?'<div class="row" style="margin-top:8px"><p class="mut g">Für dieses Training angepasst</p><button class="t" data-a="resetday">Zurück zum Plan</button></div>':''}
  <details class="dt" ${d.edit||openAll||!num(d.bw)||isBf(d)?'open':''}><summary>${num(d.bw)?'Körpergewicht '+nf(num(d.bw))+' kg':'Körpergewicht'}, ${!d.date||d.date===today()?'heute':dm(d.date,1)}</summary><div class="top"><label>Körpergewicht (kg)<input id="bw" inputmode="decimal" autocomplete="off" value="${esc(d.bw)}" placeholder="z. B. 75"></label><label>Datum<input id="date" type="date" max="${today()}" value="${esc(d.date||today())}"></label></div></details>
  ${isDel(d.date||today())&&!d.edit?`<p class="up" style="margin-top:12px">Deload-Woche: Vorschläge mit ${dk()} % Last und ${ds()} % der Sätze</p>${autoDel(ymd(mon0()))&&slot(act())&&ymd(addW(slot(act()).end,-1))===ymd(mon0())?'<button class="t" data-a="laterdel">Deload um eine Woche verschieben</button>':''}`:''}
@@ -707,7 +711,7 @@ $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[dat
  if(a==='skipblock'&&await saveCfg({skip:b.dataset.id}))train();
  if(a==='nextblock')newBlock();
  if(a==='laterdel'&&await setBlock(act(),{weeks:slot(act()).b.weeks+1})){renew();train();toast('Deload ist jetzt nächste Woche. Alles Weitere rückt nach.')}
- if(a==='editok'){if(vw){toast('Plan gespeichert.');vw=null;setDays();cur=days[0]?.id||null}edit=false;scope='block';train();scrollTo(0,0)}
+ if(a==='editok'){if(vw){toast('Plan gespeichert.');vw=null;setDays();cur=days[0]?.id||null}edit=false;scope='block';if(cur&&isBf(draft()))openC=new Set(order(draft()));train();scrollTo(0,0)}
  if(a==='exedit')scope==='day'?daySheet(id,train):sheet(id);if(a==='exadd')pickSheet();if(a==='ndays'){nDays=+b.dataset.n;train()}if(a==='mkplan'){b.disabled=true;mkPlan()}if(a==='ki')kiSheet(bl().length>1||slot(shown())?{into:shown()}:null);if(a==='planload'){if(bl().some(x=>x.id!==shown()&&inBlock(x.id).length))planSheet(shown());else $('planf').click()}if(a==='newday')newDay();
  if(a==='up'||a==='down')move(id,day.ex.filter(i=>exs[i]).indexOf(id)+(a==='up'?-1:1));
  if(a==='dayl'||a==='dayr'){const i=days.indexOf(day),o=days[i+(a==='dayl'?-1:1)];[day.pos,o.pos]=[o.pos,day.pos];days.sort((x,y)=>x.pos-y.pos);train();await saveDay(day);await saveDay(o)}
@@ -871,12 +875,12 @@ function bfSheet(from){const y=new Date();y.setDate(y.getDate()-1);const mx=ymd(
  form(`<h2>Training nachtragen</h2><label>Wann?<input id="bf-d" type="date" max="${mx}" value="${df}"></label><label>Welcher Tag?<select id="bf-k">${B.map(b=>`<optgroup label="${esc(b.name)}">${inBlock(b.id).map((d,i)=>`<option value="${esc(d.id)}" ${b.id===pb&&!i?'selected':''}>${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}<option value="frei">Freies Training, nicht nach Plan</option></select></label>
  <div class="row"><button class="p g">Weiter</button><button type="button" data-x>Abbrechen</button></div>`,async()=>{const dt=$('bf-d').value,k=$('bf-k').value;if(!dt||dt>mx){toast('Wähl einen vergangenen Tag.');return}
   if(!await settle([k]))return;delete drafts[k];vw=null;setDays();cur=k;edit=false;const d=draft();d.date=dt;d.u=Date.now();renew();openC=new Set(order(draft()));keep();$('dlg').close();show('train')})}
-function hist(){$('v-hist').innerHTML=`<div class="row"><h2 class="g">Trainings</h2><button data-h="add">Training nachtragen</button></div>`+([...sess].reverse().slice(0,200).map(s=>`<details data-s="${esc(s.id)}"><summary>${dm(s.date,1)}, ${esc(s.dayName)}${isDel(s.date)?', Deload':''}${bl().length>1&&s.blockName?`<br><span class="mut" style="font-weight:400">${esc(s.blockName)}</span>`:''}</summary>${s.bw?`<p class="mut">Körpergewicht ${nf(s.bw)} kg</p>`:''}${(s.items||[]).map(it=>`<div class="li"><span>${esc(it.name)}${it.note?`<br><span class="mut">${esc(it.note)}</span>`:''}${pAvg(it.sets)?`<br><span class="mut">${pAvg(it.sets)}</span>`:''}</span><span>${it.sets.map(x=>esc(setTxt(it,x))).join('<br>')}</span></div>`).join('')}<div class="row" style="padding:10px 0"><button data-h="edit">Ändern</button><button class="t" data-h="del">Löschen</button></div></details>`).join('')||'<p style="margin-top:10px">Noch kein Training gespeichert. Hak im Bereich Training deinen ersten Satz ab.</p>')}
+function hist(){$('v-hist').innerHTML=`<div class="row"><h2 class="g">Trainings</h2><button data-h="add">Training nachtragen</button></div>`+([...sess].reverse().slice(0,200).map(s=>`<details data-s="${esc(s.id)}"><summary>${dm(s.date,1)}, ${esc(s.dayName)}${isDel(s.date)?', Deload':''}${bl().length>1||!blockOf(s)?`<br><span class="mut" style="font-weight:400">${esc(blkName(s))}</span>`:''}</summary>${s.bw?`<p class="mut">Körpergewicht ${nf(s.bw)} kg</p>`:''}${(s.items||[]).map(it=>`<div class="li"><span>${esc(it.name)}${it.note?`<br><span class="mut">${esc(it.note)}</span>`:''}${pAvg(it.sets)?`<br><span class="mut">${pAvg(it.sets)}</span>`:''}</span><span>${it.sets.map(x=>esc(setTxt(it,x))).join('<br>')}</span></div>`).join('')}<div class="row" style="padding:10px 0"><button data-h="edit">Ändern</button><button class="t" data-h="del">Löschen</button></div></details>`).join('')||'<p style="margin-top:10px">Noch kein Training gespeichert. Hak im Bereich Training deinen ersten Satz ab.</p>')}
 $('v-hist').addEventListener('click',async e=>{const b=e.target.closest('[data-h]');if(!b)return;if(b.dataset.h==='add'){bfSheet();return}const s=sess.find(x=>x.id===b.closest('[data-s]').dataset.s);if(!s)return;const{id,...data}=s;
  if(b.dataset.h==='del'){if(await put('sessions/'+id,null)){for(const k in drafts)if(drafts[k].id===id)delete drafts[k];keep();toast('Training gelöscht.','Rückgängig',()=>put('sessions/'+id,data))}}
  else{if(!dayOf(s.day)){toast('Der Trainingstag dazu wurde gelöscht, deshalb geht das hier nicht.');return}
   if(live(drafts[s.day])&&drafts[s.day].id!==id){toast('Beende zuerst das laufende Training an diesem Tag.');return}
-  const d=drafts[s.day]={id,day:s.day,date:s.date,t:s.t,bw:inp(s.bw),sets:{},notes:{},old:{},edit:true,saved:true,...(s.day==='frei'?{name:s.dayName}:{})};
+  const d=drafts[s.day]={id,day:s.day,date:s.date,t:s.t,bw:inp(s.bw),sets:{},notes:{},old:{},edit:true,saved:true,b0:[blockOf(s),s.date],...(s.day==='frei'?{name:s.dayName}:{})};
   for(const it of s.items){d.sets[it.ex]=it.sets.map(x=>({kg:inp(x.kg),r:inp(x.r),l:inp(x.l),done:true,...(x.p?{p:x.p}:{})}));d.notes[it.ex]=it.note||'';d.old[it.ex]={name:it.name,load:it.load,unit:it.unit,side:it.side,pct:it.pct}}
   keep();vw=null;cur=s.day;edit=false;setDays();show('train')}});
 
@@ -1036,7 +1040,7 @@ $('v-set').addEventListener('input',e=>{if(e.target.id.startsWith('c-'))calc()})
 $('v-set').addEventListener('click',e=>{const b=e.target.closest('[data-hex]');if(b)setCol(b.parentElement.dataset.col,b.dataset.hex);if(e.target.id==='p-test'){const m=cfg.mute;cfg.mute=false;beep();cfg.mute=m}});
 $('v-set').addEventListener('change',e=>{const s=e.target.type==='color'&&e.target.closest('[data-col]');if(s)setCol(s.dataset.col,e.target.value);if(e.target.id==='p-rest')saveCfg({rest:+e.target.value});if(e.target.id==='p-tone'||e.target.id==='p-vol'){saveCfg(e.target.id==='p-tone'?{snd:e.target.value}:{vol:+e.target.value});const m=cfg.mute;cfg.mute=false;beep();cfg.mute=m}if(e.target.id==='p-snd')saveCfg({mute:!e.target.checked});if(e.target.id==='formula'){cfg={...cfg,formula:e.target.value};saveCfg({})}});
 $('v-set').addEventListener('click',async e=>{if(e.target.id!=='csv')return;const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',R=[['Datum','Block','Deload','Tag','Körpergewicht','Übung','Belastung','Satz','kg','Links','Rechts/beide','Einheit','Pause danach (s)','Notiz']];
- for(const s of sess)for(const it of s.items||[])it.sets.forEach((x,i)=>R.push([s.date,s.blockName,isDel(s.date)?'ja':'',s.dayName,inp(s.bw),it.name,LOAD[it.load],i+1,inp(x.kg),inp(x.l),inp(x.r),isC(it)?'kg = km, rechts = Min., links = Sek.':it.unit==='sec'?'Sek.':'Wdh.',x.p||'',it.note]));
+ for(const s of sess)for(const it of s.items||[])it.sets.forEach((x,i)=>R.push([s.date,blkName(s),isDel(s.date)?'ja':'',s.dayName,inp(s.bw),it.name,LOAD[it.load],i+1,inp(x.kg),inp(x.l),inp(x.r),isC(it)?'kg = km, rechts = Min., links = Sek.':it.unit==='sec'?'Sek.':'Wdh.',x.p||'',it.note]));
  try{await navigator.clipboard.writeText(R.map(r=>r.map(q).join(';')).join('\n'));toast('Kopiert.')}catch{toast('Kopieren wurde vom Browser blockiert.')}});
 
 /* ---- Sicherung ---- */
