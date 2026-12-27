@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <title>Trainingstracker</title>
-<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Blöcke mit Dauer und Deload-Wochen im Kalender als Saison (Mikro-, Meso- und Makrozyklus), wählt aus einem Katalog mit Gym- und Calisthenics-Übungen speichert Trainingspläne und erstellt sie mit einer KI und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
+<meta name="claude:search" content="Trainingstracker (workout log) für Kraft und Calisthenics. Man hakt Sätze mit Gewicht, Wiederholungen oder Sekunden ab, ordnet Übungen, Trainingstage und Trainingsblöcke, plant Blöcke mit Dauer und Deload-Wochen im Kalender als Saison (Mikro-, Meso- und Makrozyklus), wählt aus einem Katalog mit Gym- und Calisthenics-Übungen führt im Trainingsmodus mit Pausenuhr Satz für Satz durchs Training, speichert Trainingspläne und erstellt sie mit einer KI und vergleicht jede Übung Woche für Woche mit dem letzten Mal und sieht den Verlauf des geschätzten One-Rep-Max. Roter Kopf mit einer Langhantel, die sich pro Satz mit Scheiben füllt. Gym log, 1RM calculator, progression chart.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="manifest" href="manifest.webmanifest?2"><link rel="apple-touch-icon" href="icon2-180.png"><link rel="icon" href="icon2-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Training"><meta name="theme-color" content="#c92a1c">
@@ -65,6 +65,13 @@ section{padding-top:20px}
 .ed{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:6px 0;background:var(--bg)}
 .ed button{padding:0;width:44px;flex:none}.ed .nm{flex:1;width:auto;text-align:start;background:none;padding:4px}
 .grip{cursor:grab;touch-action:none;background:none;color:var(--mut)}.drag{background:var(--soft)}
+#gm{position:fixed;inset:0;z-index:7;background:var(--bg);overflow:auto;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px))}#gm>div{max-width:520px;min-height:100%;margin:auto;display:flex;flex-direction:column;gap:12px}
+#gm .pb{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}#gm .pb i{display:block;height:100%;background:var(--red);transition:width .3s}
+#gm .mid{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px}#gm h2{font-size:36px}#gm .go{min-height:72px;font-size:22px;width:100%}
+#gm .gi{display:grid;gap:10px;grid-template-columns:repeat(var(--n),minmax(0,1fr))}#gm .gi input{font-size:34px;font-weight:600;text-align:center;min-height:76px;margin-top:4px}#gm .gi input::placeholder{color:var(--ink);opacity:.42}
+#g-time{font:600 112px/1 "Barlow Condensed",sans-serif;text-align:center;font-variant-numeric:tabular-nums}#gm .c{text-align:center}
+#gm.over{background:#d3261a;color:#fff}#gm.over .mut,#gm.over .t{color:#fff}#gm.over .go{background:#fff;color:#1c1213;animation:pu 1s ease-in-out infinite alternate}#gm.over .pb{background:#0003}#gm.over .pb i{background:#fff}#gm.over .bx{background:#0002}
+#gm.over button:not(.go){background:#0003;color:#fff}@keyframes pu{from{box-shadow:0 0 0 0 #fff6}to{box-shadow:0 0 0 8px #fff6}}.bx{background:var(--soft);border-radius:10px;padding:14px}
 #rest.over{background:#d3261a;color:#fff}#rest small{display:block;font-size:13px;font-weight:500}
 #rest{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);z-index:6}
 .big{font:600 56px/1 "Barlow Condensed",sans-serif;margin:14px 0 4px}
@@ -103,6 +110,7 @@ label.c{display:flex;gap:10px;align-items:center;min-height:44px}label.c input{m
 <section id="v-set" hidden></section>
 </main>
 <button id="rest" hidden aria-label="Pause stoppen und speichern"></button>
+<div id="gm" role="dialog" aria-modal="true" aria-label="Trainingsmodus" hidden></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="planf" accept=".txt,.json,text/plain,application/json" hidden>
 <dialog id="dlg"></dialog>
@@ -127,7 +135,7 @@ window.backup={get:()=>JSON.stringify({app:'trainingstracker',data:st}),
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* Neue Version? Beim Öffnen und Zurückkehren prüfen und fragen. Der Service Worker liefert die alte aus, bis man zustimmt. */
-window.APPV='27.12.2026 04:58';
+window.APPV='27.12.2026 05:03';
 let later=null;
 const askUpdate=v=>{let b=document.getElementById('updbar');if(b)return;b=document.createElement('div');b.id='updbar';b.setAttribute('role','status');
  b.style.cssText='position:sticky;top:0;z-index:8;background:var(--ink);color:var(--bg);padding:10px 16px';
@@ -453,7 +461,7 @@ $('b-block').onclick=blockSheet;$('b-del').onclick=()=>{calB=4;calSheet()};
 
 /* ---- Speichern ---- */
 function msg(t){$('msg').hidden=!t;$('msg').firstElementChild.textContent=t||''}
-let toastT;function toast(t,act,fn){const e=$('toast');e.textContent=t;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,act?7000:3500)}
+const TO=$('toast');let toastT;function toast(t,act,fn){const e=TO;([...document.querySelectorAll('dialog[open]')].at(-1)||document.body).append(e);e.textContent=t;if(act){const b=document.createElement('button');b.textContent=act;b.onclick=()=>{e.hidden=true;fn()};e.append(b)}e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,act?7000:3500)}
 async function put(path,data){if(!db){toast('Nicht verbunden, Änderung nicht gespeichert.');return false}
  try{await(data?db.doc(path).set(data):db.doc(path).delete());return true}catch(e){toast('Speichern hat nicht geklappt. Bitte noch einmal versuchen.');return false}}
 const rec=d=>{const day=dayOf(d.day),bk=day?.block||'b1';return{block:bk,blockName:bl().find(b=>b.id===bk)?.name||'',date:d.date,t:d.t,day:d.day,dayName:day?day.name:d.dayName||'Training',bw:num(d.bw),
@@ -529,7 +537,7 @@ function train(){const v=$('v-train');head();
  if(edit)return editor();
  const d=draft();
  v.innerHTML=`${d.edit?'':due()}${d.edit?`<p style="margin-bottom:12px"><b>Du änderst das Training vom ${dm(d.date,1)}</b></p>`:''}<div class="top"><label>Körpergewicht (kg)<input id="bw" inputmode="decimal" autocomplete="off" value="${esc(d.bw)}" placeholder="z. B. 75"></label><label>Datum<input id="date" type="date" value="${esc(d.date||today())}"></label></div>
- ${isDel(d.date||today())&&!d.edit?`<p class="up" style="margin-top:12px">Deload-Woche: Vorschläge mit ${dk()} % Last und ${ds()} % der Sätze</p>${autoDel(ymd(mon0()))&&slot(act())&&ymd(addW(slot(act()).end,-1))===ymd(mon0())?'<button class="t" data-a="laterdel">Deload um eine Woche verschieben</button>':''}`:''}
+ ${isDel(d.date||today())&&!d.edit?`<p class="up" style="margin-top:12px">Deload-Woche: Vorschläge mit ${dk()} % Last und ${ds()} % der Sätze</p>${autoDel(ymd(mon0()))&&slot(act())&&ymd(addW(slot(act()).end,-1))===ymd(mon0())?'<button class="t" data-a="laterdel">Deload um eine Woche verschieben</button>':''}`:''}${!d.edit&&order(d).some(i=>d.sets[i]?.some(x=>!x.done))?`<button class="p" data-a="guide" style="width:100%;margin-top:14px;min-height:54px;font-size:18px">${live(d)?'Training fortsetzen':'Training starten'}</button>`:''}
  ${order(d).map(i=>card(i,d)).join('')||'<p style="margin:20px 0">Dieser Tag hat noch keine Übungen. Tippe auf „Plan ändern“.</p>'}
  <div class="row" style="padding:20px 0"><button class="p g" data-a="finish">Training beenden</button><button data-a="edit">Plan ändern</button></div>`}
 function editor(){const day=dayOf(cur),L=day.ex.filter(i=>exs[i]);
@@ -590,22 +598,25 @@ async function mkPlan(){for(let i=1;i<=nDays;i++){const x={id:uid(),block:shown(
 async function newDay(){const x={id:uid(),block:shown(),name:'Neuer Tag',short:'',pos:(max(days.map(y=>y.pos))??0)+1,ex:[]};if(!await put('days/'+x.id,dayData(x)))return;if(!dayOf(x.id))allDays.push(x);setDays();cur=x.id;edit=true;show('train');$('dayname').select()}
 function move(id,to){const day=dayOf(cur),a=day.ex.filter(i=>exs[i]&&i!==id);a.splice(to,0,id);day.ex=a;train();saveDay(day)}
 
+/* Satz abhaken: übernimmt graue Vorschläge, startet die Pause. Liefert das Feld, das noch fehlt. */
+function markDone(d,id,i){const S=d.sets[id],x=S[i],e=exs[id]||d.old[id],f=Object.fromEntries(F3.map(k=>[k,x[k]||x.g?.[k]||''])),miss=sides(e).every(s=>!num(f[s]))?(e.side?'l':'r'):e.load==='ext'&&num(f.kg)==null?'kg':null;
+ if(miss){toast(miss==='kg'?'Trag noch das Gewicht ein.':'Trag noch ein, wie viel du geschafft hast.');return miss}
+ const old=max(log(id,d.id).flatMap(h=>sides(e).map(s=>val(h.it,h.s.bw,'rm',s)))),now=max(sides(e).map(s=>rm(e,num(d.bw),num(f.kg),num(f[s]))));
+ const was=x.g?.kg||'';Object.assign(x,f);x.done=true;if(!d.t){d.t=Date.now();d.date=d.date||today()}
+ for(const n of S.slice(i+1))if(!n.done){n.g=n.g||{};if(!n.g.kg||n.g.kg===was)n.g.kg=x.kg;for(const k of['r','l'])if(!n.g[k])n.g[k]=x[k]}
+ if(!d.edit)startRest(id,i,eo(dayOf(cur),id)?.rest||0);
+ if(has(e,'rm')&&old!=null&&now!=null&&now>old+.05)toast('Neuer Bestwert: 1RM '+rmTxt(e,now));return null}
 $('v-train').addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.closest('[data-ex]')?.dataset.ex,day=dayOf(cur),d=cur&&!edit?draft():null,S=d?.sets[id];
  const redo=()=>{b.closest('.ex').outerHTML=card(id,d);head()};
- if(a==='done'){const i=+b.dataset.i,x=S[i],e=exs[id]||d.old[id],f=Object.fromEntries(F3.map(k=>[k,x[k]||x.g?.[k]||'']));
-  if(!x.done){const miss=sides(e).every(s=>!num(f[s]))?(e.side?'l':'r'):e.load==='ext'&&num(f.kg)==null?'kg':null;
-   if(miss){$(`i-${id}-${i}-${miss}`).focus();toast(miss==='kg'?'Trag noch das Gewicht ein.':'Trag noch ein, wie viel du geschafft hast.');return}
-   const old=max(log(id,d.id).flatMap(h=>sides(e).map(s=>val(h.it,h.s.bw,'rm',s)))),now=max(sides(e).map(s=>rm(e,num(d.bw),num(f.kg),num(f[s]))));
-   const was=x.g?.kg||'';Object.assign(x,f);x.done=true;if(!d.t){d.t=Date.now();d.date=d.date||today()}
-   for(const n of S.slice(i+1))if(!n.done){n.g=n.g||{};if(!n.g.kg||n.g.kg===was)n.g.kg=x.kg;for(const k of['r','l'])if(!n.g[k])n.g[k]=x[k]}
-   if(!d.edit)startRest(id,i,eo(dayOf(cur),id)?.rest||0);
-   if(has(e,'rm')&&old!=null&&now!=null&&now>old+.05)toast('Neuer Bestwert: 1RM '+rmTxt(e,now))}
+ if(a==='done'){const i=+b.dataset.i,x=S[i];
+  if(!x.done){const miss=markDone(d,id,i);if(miss){$(`i-${id}-${i}-${miss}`).focus();return}}
   else{x.done=false;delete x.p;if(rest&&rest.k===cur&&rest.id===id&&rest.i===i)rest=null,tick();if(x.g)for(const k of F3)if(x[k]===x.g[k])x[k]=''}
   redo();$('v-train').querySelector(`[data-ex="${CSS.escape(id)}"] .ck[data-i="${i}"]`)?.focus();touch(d)}
  if(a==='add'){S.push(ghost(S.at(-1)));keep();redo()}
  if(a==='less'){const x=S.pop();redo();x.done?touch(d):keep();if(x.done)toast('Geschaffter Satz entfernt.','Rückgängig',()=>{S.push(x);touch(d);train()})}
  if(a==='note'){const n=$('n-'+id);n.hidden=false;n.focus()}
  if(a==='chart'){vb=day.block||'b1';pd=cur;openEx=id;sub='weeks';show('prog');document.querySelector(`#v-prog [data-cx="${CSS.escape(id)}"]`)?.scrollIntoView({block:'center'})}
+ if(a==='guide'){openGuide();return}
  if(a==='finish'){if(!live(d)&&!d.edit){toast('Hak zuerst mindestens einen Satz ab.');return}
   b.disabled=true;d.dirty=true;if(await flush(d)){delete drafts[cur];keep();if(!days.some(x=>x.id===cur))cur=days[0]?.id||null;rest=null;tick();toast('Training gespeichert.');vb=null;pd=cur;sub='weeks';show('prog')}else b.disabled=false}
  if(a==='edit'){edit=true;train();scrollTo(0,0)}
@@ -633,19 +644,53 @@ $('v-train').addEventListener('pointerdown',ev=>{const g=ev.target.closest('.gri
 
 /* ---- Pause: läuft ab dem Haken. Antippen stoppt und speichert, der nächste Haken startet neu, ohne zu speichern. ---- */
 const ms=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
-let ac=null,lock=null;
+let ac=null,lock=null,gm=null;
 const audio=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')ac.resume().catch(()=>{})}catch{}};
 function beep(){if(cfg.mute)return;audio();try{for(const[at,f]of[[0,880],[.22,1175]]){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+at;o.frequency.value=f;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.2);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.22)}window.beeps=(window.beeps||0)+1}catch{}try{navigator.vibrate?.([150,80,150])}catch{}}
 /* Bildschirm bis zum Ton anlassen, denn bei gesperrtem Handy pausiert die App */
 async function awake(on){try{if(on){if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}else{const l=lock;lock=null;await l?.release()}}catch{}}
 function startRest(id,i,goal){audio();rest={k:cur,id,i,t:Date.now(),goal,rung:false};ls.set('rest',rest);if(goal)awake(true);tick()}
 function tick(){const e=$('rest'),s=rest?Math.floor((Date.now()-rest.t)/1000):0;if(rest&&s>=1200)rest=null;
- if(!rest){if(!e.hidden||lock){awake(false);ls.set('rest',null)}e.hidden=true;return}
- const over=rest.goal>0&&s>=rest.goal;if(over&&!rest.rung){rest.rung=true;ls.set('rest',rest);if(!document.hidden&&s-rest.goal<5)beep();awake(false)}
+ if(!rest){if(!e.hidden||(lock&&!gm)||ls.get('rest')){if(!gm)awake(false);ls.set('rest',null)}e.hidden=true;if(gm&&gm.ph==='rest')guide();return}
+ const over=rest.goal>0&&s>=rest.goal;if(over&&!rest.rung){rest.rung=true;ls.set('rest',rest);if(!document.hidden&&s-rest.goal<5)beep();if(!gm)awake(false)}
+ if(gm){e.hidden=true;if(gm.ph==='rest'&&$('g-time')){const g=rest.goal,t=!g?ms(s):over?'+'+ms(s-g):ms(g-s);if($('g-time').textContent!==t)$('g-time').textContent=t;$('g-bar').style.width=g?Math.min(100,s/g*100)+'%':'0';if(over!==gm.over){gm.over=over;$('gm').classList.toggle('over',over);$('g-lab').textContent=over?'Pause vorbei':g?'Pause':'Pause, ohne Vorgabe'}}return}
  e.hidden=view!=='train'||edit;e.classList.toggle('over',over);const t='Pause '+ms(s)+(rest.goal?' / '+ms(rest.goal):'');if(e.dataset.t!==t){e.dataset.t=t;e.innerHTML=t+'<small>Tippen zum Speichern</small>'}}
 setInterval(tick,250);
 $('rest').onclick=()=>{const r=rest,s=Math.round((Date.now()-r.t)/1000),d=drafts[r.k],x=d?.sets[r.id]?.[r.i];rest=null;tick();if(!x?.done||s<1)return;x.p=s;touch(d);
  const c=view==='train'&&!edit&&cur===r.k&&$('v-train').querySelector(`[data-ex="${CSS.escape(r.id)}"] .inf`);if(c)c.innerHTML=info(r.id,d);toast('Pause '+ms(s)+' gespeichert.')};
+/* ---- Trainingsmodus: Satz, Pause, nächster Satz ---- */
+/* Reihenfolge: Supersätze wechseln sich pro Runde ab */
+function gSeq(d){const G=[];for(const id of order(d)){if(exs[id]?.ss&&G.length)G.at(-1).push(id);else G.push([id])}
+ return G.flatMap((g,n)=>Array.from({length:Math.max(...g.map(id=>d.sets[id]?.length||0))},(_,i)=>g.filter(id=>d.sets[id]?.[i]).map(id=>({id,i,n}))).flat())}
+function gNext(d,c){const Q=gSeq(d),at=c?Q.findIndex(q=>q.id===c.id&&q.i===c.i):-1,ok=q=>!d.sets[q.id][q.i].done&&!gm.skip.includes(q.id);return Q.find((q,k)=>k>at&&ok(q))||Q.find(ok)||null}
+function openGuide(){const d=draft();audio();gm={skip:[],ph:'',over:null};const r=rest&&rest.k===cur?rest:null,Q=gSeq(d),L=r||[...Q].reverse().find(q=>d.sets[q.id][q.i].done);gm.at=gNext(d,L);
+ for(const e of document.querySelectorAll('header,main,nav'))e.inert=true;document.body.style.overflow='hidden';awake(true);guide()}
+function closeGuide(){gm=null;$('gm').hidden=true;for(const e of document.querySelectorAll('header,main,nav'))e.inert=false;document.body.style.overflow='';if(!rest?.goal||rest.rung)awake(false);show('train');tick()}
+const gWhat=(d,q)=>{const e=eo(dayOf(d.day),q.id),x=d.sets[q.id][q.i],v=k=>x[k]||x.g?.[k]||'',r=e.side?[v('l')&&'L '+v('l'),v('r')&&'R '+v('r')].filter(Boolean).join(' / '):v('r');return[e.load!=='none'&&v('kg')!==''?kgTxt(e,num(v('kg'))):'',r&&r+(e.unit==='sec'?' s':' Wdh.')].filter(Boolean).join(' × ')};
+function guide(){const d=draft(),g=$('gm'),Q=gSeq(d),done=Q.filter(q=>d.sets[q.id][q.i].done).length,q=gm.at;gm.ph=!q?'end':rest&&rest.k===cur?'rest':'set';gm.over=null;g.classList.remove('over');g.hidden=false;$('rest').hidden=true;
+ const top=`<div class="row"><p class="g" style="font-weight:600">${done} von ${Q.length} Sätzen</p><button id="g-x">Übersicht</button></div>`,name=q&&esc(exs[q.id].name),cnt=q&&d.sets[q.id].length;
+ if(gm.ph==='set'){const e=eo(dayOf(d.day),q.id),x=d.sets[q.id][q.i],u=e.unit==='sec'?'Sek.':'Wdh.',L=log(q.id,d.id).filter(norm).at(-1),f=(k,l)=>`<label>${l}<input id="g-${k}" data-g="${k}" inputmode="decimal" autocomplete="off" value="${esc(x[k])}" placeholder="${esc(x.g?.[k]||'–')}"></label>`;
+  g.innerHTML=`<div>${top}<div class="pb"><i style="width:${done/Q.length*100}%"></i></div><div class="mid"><p class="link" style="font-size:17px">Satz ${q.i+1} von ${cnt}${e.ss?', Supersatz':''}</p><h2>${name}</h2>${e.target?`<p>${e.wk?'Woche '+e.wk:'Ziel'}: ${esc(e.target)}</p>`:''}${L?`<p class="mut">${week(L.s.date)}: ${esc(short(L.it))}</p>`:''}
+  ${['plus','minus'].includes(e.load)&&!num(d.bw)?`<label>Dein Körpergewicht (kg)<input id="g-bw" inputmode="decimal" autocomplete="off" placeholder="z. B. 75"></label>`:''}
+  <div class="gi" style="--n:${(e.load!=='none')+(e.side?2:1)}">${e.load!=='none'?f('kg',e.load==='ext'?'kg':e.load==='plus'?'+ kg':'Hilfe kg'):''}${e.side?f('l',u+' L')+f('r',u+' R'):f('r',u)}</div></div>
+  <button class="p go" id="g-ok">Satz geschafft</button><div class="row" style="justify-content:center"><button class="t" id="g-skip">Übung überspringen</button></div></div>`}
+ else if(gm.ph==='rest'){const sw=q.id!==rest.id;
+  g.innerHTML=`<div>${top}<div class="pb"><i id="g-bar" style="width:0"></i></div><div class="mid"><p class="c" id="g-lab" role="status" style="font-size:22px;font-weight:600">Pause</p><div id="g-time">0:00</div>${rest.goal?'<button id="g-30" style="align-self:center">30 s mehr</button>':''}
+  <div class="bx"><p class="mut">${sw?'Nächste Übung':'Als Nächstes'}</p><h3>${name}</h3><p>Satz ${q.i+1} von ${cnt}${gWhat(d,q)?', '+esc(gWhat(d,q)):''}</p></div></div>
+  <button class="p go" id="g-go">Nächsten Satz starten</button><div class="row" style="justify-content:center"><button class="t" id="g-back">Letzten Satz ändern</button></div></div>`;tick()}
+ else{const m=d.t?Math.round((Date.now()-d.t)/6e4):0,sk=[...new Set(gm.skip)].filter(id=>d.sets[id]?.some(x=>!x.done));
+  g.innerHTML=`<div>${top}<div class="pb"><i style="width:${done/Q.length*100}%"></i></div><div class="mid"><h2>${sk.length?'Fast fertig':'Alle Sätze geschafft'}</h2><p>${done} Sätze${m?' in '+(m>=60?Math.floor(m/60)+' Std. '+m%60+' Min.':m+' Min.'):''}</p>${sk.length?`<p>Übersprungen: ${sk.map(i=>esc(exs[i].name)).join(', ')}</p><button id="g-re">Übersprungene nachholen</button>`:''}</div><button class="p go" id="g-end">Training beenden</button></div>`}}
+$('gm').addEventListener('input',e=>{const d=draft(),k=e.target.dataset.g;if(k){d.sets[gm.at.id][gm.at.i][k]=e.target.value;d.u=Date.now();keep()}if(e.target.id==='g-bw'){d.bw=e.target.value;live(d)?touch(d):keep()}});
+$('gm').addEventListener('click',e=>{const id=e.target.closest('button')?.id;if(!id)return;const d=draft(),q=gm.at;
+ if(id==='g-x')closeGuide();
+ if(id==='g-ok'){const miss=markDone(d,q.id,q.i);if(miss){$('g-'+miss)?.focus();return}touch(d);const n=gNext(d,q),me=gSeq(d).find(z=>z.id===q.id&&z.i===q.i);if(!n||(n.id!==q.id&&n.i===q.i&&n.n===me.n))rest=null;gm.at=n;guide();tick()}
+ if(id==='g-go'){const s=Math.round((Date.now()-rest.t)/1000),x=drafts[rest.k]?.sets[rest.id]?.[rest.i];if(x?.done&&s>0){x.p=s;touch(d)}rest=null;audio();guide();tick()}
+ if(id==='g-30'){const s=Math.floor((Date.now()-rest.t)/1000);rest.goal=Math.max(rest.goal,s)+30;rest.rung=false;ls.set('rest',rest);tick()}
+ if(id==='g-back'){const x=d.sets[rest.id][rest.i];x.done=false;delete x.p;gm.at={id:rest.id,i:rest.i};rest=null;touch(d);guide();tick()}
+ if(id==='g-skip'){gm.skip.push(q.id);gm.at=gNext(d,q);guide()}
+ if(id==='g-re'){gm.skip=[];gm.at=gNext(d,null);guide()}
+ if(id==='g-end'){if(!live(d)){closeGuide();return}closeGuide();$('v-train').querySelector('[data-a=finish]').click()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&gm)awake(true)});
 const pAvg=S=>{const P=S.filter(x=>x.p);return P.length?'Pause im Schnitt '+ms(Math.round(P.reduce((a,x)=>a+x.p,0)/P.length)):''};
 const restSel=(id,v,first)=>`<select id="${id}">${[...new Set([0,30,45,60,75,90,105,120,150,180,210,240,270,300,360,420,480,600,v||0])].sort((a,b)=>a-b).map(s=>`<option value="${s}" ${s===(v||0)?'selected':''}>${s?ms(s)+' min':first}</option>`).join('')}</select>`;
 
@@ -863,6 +908,7 @@ $('days').onclick=e=>{const b=e.target.closest('button');if(b){cur=b.dataset.day
 /* neue Daten: nie neu zeichnen, während getippt wird */
 function fresh(){if(!got.days||!got.ex||!got.sessions)return;
  setDays();if(!days.some(x=>x.id===cur)&&!(dayOf(cur)&&drafts[cur]?.edit)){const last=sess.at(-1)?.day,i=days.findIndex(x=>x.id===last);const c=ls.get('cur');cur=(days.find(x=>live(drafts[x.id]))||(sess.length?days[(i+1)%days.length]:days.find(x=>x.id===c)||days[0]))?.id||null}
+ if(gm)return;
  if($('dlg').open||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName))return;
  if(view==='set')return lib();if(view==='hist')histKeep();else show(view,true)}
 function histKeep(){const o=[...document.querySelectorAll('#v-hist details[open]')].map(d=>d.dataset.s);hist();for(const d of document.querySelectorAll('#v-hist details'))d.open=o.includes(d.dataset.s)}
