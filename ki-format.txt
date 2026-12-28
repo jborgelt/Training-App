@@ -25,7 +25,7 @@ Regeln:
 - Fehlt eine Übung, lege sie in "ex" mit eigener ID an (nur Kleinbuchstaben, Zahlen, Bindestrich). Sonst lass "ex" leer: {}.
 - load: "ext" = Hantel, Kabel oder Maschine; "plus" = Körpergewicht plus Zusatzgewicht; "minus" = Körpergewicht minus Hilfe in kg; "none" = ohne Gewicht; "cardio" = Laufen, Rad, Schwimmen usw. mit Strecke und Zeit.
 - unit: "reps" = Wiederholungen, "sec" = Sekunden. side: true = links und rechts getrennt. cat: push, pull, legs oder other. m = beanspruchte Muskeln als Kürzel, Hauptmuskeln/Nebenmuskeln: c Brust, s Vordere Schulter, m Seitliche Schulter, r Hintere Schulter, o Rotatoren, l Lat, n Oberer Trapez, u Mittlerer und unterer Trapez, w Unterer Rücken, b Bizeps, t Trizeps, f Unterarme, a Bauch, g Gesäß, q Quadrizeps, h Beinbeuger, d Adduktoren, e Abduktoren, k Waden.
-- sets: 1 bis 12. target: kurzes Ziel, höchstens 90 Zeichen. Feste Werte wie "5 Wdh., 80 kg" stellt die App im Training ein. Sollen sich die Sätze unterscheiden, trenne sie mit |, z. B. "5 Wdh., 80 kg | 8 Wdh., 70 kg".
+- sets: 1 bis 12, bei einarmigen und einbeinigen Übungen je Seite. target: kurzes Ziel, höchstens 90 Zeichen. Feste Werte wie "5 Wdh., 80 kg" stellt die App im Training ein. Sollen sich die Sätze unterscheiden, trenne sie mit |, z. B. "5 Wdh., 80 kg | 8 Wdh., 70 kg".
 - weekday ist optional: 1 = Montag bis 7 = Sonntag, mehrere als Liste, z. B. [1, 4]. Lass zwischen schweren Tagen für dieselben Muskeln mindestens einen Tag frei.
 - rest: geplante Pause nach jedem Satz in Sekunden, z. B. 180.
 - weeks beim Plan: 1 bis 16. deload: true nur, wenn danach eine zusätzliche Deload-Woche folgen soll.

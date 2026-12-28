@@ -25,7 +25,7 @@ Rules:
 - If an exercise is missing, add it in "ex" with its own ID (lowercase letters, digits, hyphens only). Otherwise leave "ex" empty: {}.
 - load: "ext" = barbell, dumbbell, cable or machine; "plus" = bodyweight plus added weight; "minus" = bodyweight minus assistance in kg; "none" = no weight; "cardio" = running, cycling, swimming etc. with distance and time.
 - unit: "reps" = repetitions, "sec" = seconds. side: true = left and right separately. cat: push, pull, legs or other. m = muscles worked as codes, main muscles/secondary muscles: c Chest, s Front delts, m Side delts, r Rear delts, o Rotator cuff, l Lats, n Upper traps, u Mid and lower traps, w Lower back, b Biceps, t Triceps, f Forearms, a Abs, g Glutes, q Quads, h Hamstrings, d Adductors, e Abductors, k Calves.
-- sets: 1 to 12. target: short target, at most 90 characters. The app presets fixed values such as "5 reps, 80 kg" in the workout. If sets should differ, separate them with |, e.g. "5 reps, 80 kg | 8 reps, 70 kg".
+- sets: 1 to 12, per side for one-arm and one-leg exercises. target: short target, at most 90 characters. The app presets fixed values such as "5 reps, 80 kg" in the workout. If sets should differ, separate them with |, e.g. "5 reps, 80 kg | 8 reps, 70 kg".
 - weekday is optional: 1 = Monday to 7 = Sunday, several as a list, e.g. [1, 4]. Leave at least one day between hard days for the same muscles.
 - rest: planned rest after each set in seconds, e.g. 180.
 - weeks for the plan: 1 to 16. deload: true only if an extra deload week should follow.
